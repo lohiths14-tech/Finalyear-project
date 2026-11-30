@@ -95,3 +95,77 @@ report/
 report_latex/
 report_latex_backup_original/
 
+
+# Non-project files - papers, presentations, patents, reports
+AgriPulse System/
+AgriPulse_Submission_Package/
+AgriPulse_Project_Presentation.pptx
+AgriPulse_Project_Report.md
+Annual_Student_Research_Symposium_*/
+ARCHITECTURE_REALITY.md
+Definitions/
+Format Research presentation*/
+Patent_Package/
+WCCG 2026/
+CHANGELOG.md
+PHASE_1_SAFE_IMPROVEMENTS.md
+REPRODUCE.md
+demo_instructions.md
+agripulse_*.tex
+agripulse_*.md
+agripulse_patent_draft.md
+comparison.tex
+elsarticle/
+elsarticle-template-num.tex
+springer_kit/
+splncs04.bst
+llncs.cls
+header.tex
+Objective_*.tex
+
+# Research scripts & figures
+build_*.py
+convert_*.py
+create_*.py
+export_*.py
+fix_*.py
+generate_*.py
+inspect_*.py
+refactor_*.py
+regen_*.py
+run_experiments*.py
+run_paddy_inference.py
+scratch_*.py
+test_mobilenet.py
+scratch_ehr/
+exports/
+extracted_logos/
+fig*.png
+poster_figures_hd/
+poster_preview.png
+presentation/
+report/
+report_latex/
+report_latex_backup_original/
+survey/
+survey_figs/
+
+# Data & results files
+*.csv
+*.json
+field_result.json
+paddy_inference_results.json
+real_world_metrics.json
+e501.json
+ug_project_report_format_extracted.txt
+paul_2026_cmt_submission_details.md
+patent_complete_specification.md
+
+# IDE & tool config
+.agents/
+.kiro/
+start_backend.ps1
+start_pipeline.ps1
+START_PROJECT.bat
+lint.ps1
+scripts/
