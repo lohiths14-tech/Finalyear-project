@@ -1,0 +1,54 @@
+@startuml
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+
+package "Multi-Stage Reliability, Calibration and Out-of-Distribution Pipeline (500)" {
+    MODULE "Optical Image Quality Assessor (501)" as IQA {
+        :Laplacian variance blur detection;
+        :Exposure and contrast integrity checks;
+        :Reject unreadable or corrupted captures;
+    }
+
+    MODULE "Hybrid Out-of-Distribution Gating Unit (502)" as HOD {
+        :Logit-space Free Energy scoring E(x; T);
+        :Latent feature space Mahalanobis distance scoring;
+        :Detect and reject non-crop / non-target objects;
+    }
+
+    MODULE "Probability Calibration & Isotonic Unit (503)" as PCU {
+        :Parametric logit temperature scaling (T);
+        :Non-parametric isotonic regression mapping;
+        :Reduce Expected Calibration Error to ~1.18%;
+        :Align predicted confidence with true empirical accuracy;
+    }
+
+    MODULE "EMA Temporal Trajectory Stabilizer (504)" as ETS {
+        :Exponential moving average across sequential frames;
+        :Suppress transient classification flicker;
+        :Enforce temporal state consistency;
+    }
+
+    MODULE "Reliability Safety Gate & Refuse-to-Guess Unit (505)" as RSG {
+        :Confidence and calibration threshold verification;
+        :Enforce 'Refuse to Guess' rule on ambiguous inputs;
+        :Generate graceful degradation notifications;
+    }
+
+    MODULE "Calibrated Diagnostic Output Dispatcher (506)" as CDD {
+        :Package certified disease diagnosis;
+        :Package verified continuous severity %;
+        :Transmit to Agronomic Decision Engine;
+    }
+
+    IQA -right-> HOD : validated optical capture
+    HOD -down-> PCU : in-distribution logits
+    PCU -right-> ETS : calibrated probability vector
+    ETS -down-> RSG : stabilized prediction stream
+    RSG -down-> CDD : certified diagnostic output
+}
+@enduml

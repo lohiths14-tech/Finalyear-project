@@ -2,6 +2,7 @@ from pathlib import Path
 import secrets
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import model_validator
 import torch
 
 
@@ -44,7 +45,18 @@ class Settings(BaseSettings):
     # Security — MUST be set via SECRET_KEY env variable in production.
     # If not set, a random 64-char hex token is generated at startup (safe for
     # development only; restarts will invalidate sessions).
-    SECRET_KEY: str = secrets.token_hex(32)
+    SECRET_KEY: str = ""
+    ENV: str = "development"
+    
+    @model_validator(mode='after')
+    def validate_secret_key(self):
+        """Ensure SECRET_KEY is set in production."""
+        if self.ENV == "production" and not self.SECRET_KEY:
+            raise ValueError("SECRET_KEY must be set in production via environment variable")
+        if not self.SECRET_KEY:
+            # Generate random key for development only
+            self.SECRET_KEY = secrets.token_hex(32)
+        return self
 
     # Model weights directory
     MODEL_BASE_PATH: str = "./model_weights"

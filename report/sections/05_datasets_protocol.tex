@@ -1,0 +1,38 @@
+\section{Datasets and Experimental Protocol}
+\label{sec:datasets_protocol}
+
+\subsection{Curated Benchmark Datasets and Harmonized Taxonomy}
+To evaluate AgriPulse 2.0 under genuine agricultural distribution shifts, experiments are conducted using three established, multi-source benchmarks:
+\begin{enumerate}
+    \item \textbf{Paddy Doctor Visual Benchmark:} High-resolution natural field imagery captured across real agricultural plots in southern India~\cite{arjunan2023paddy}, exhibiting diverse daylight conditions, pest co-infections, and soil variations.
+    \item \textbf{PlantDoc Dataset:} Complex in-situ field imagery captured under unstructured lighting with overlapping foliage and agricultural backgrounds~\cite{singh2020plantdoc}.
+    \item \textbf{PlantVillage Dataset:} Canonical leaf-level pathology dataset providing standardized foliar baseline samples~\cite{mohanty2016using}.
+\end{enumerate}
+
+To ensure diagnostic precision and biological relevance for staple cereal agriculture, annotations across all benchmark sources were harmonized to a 5-class target pathology taxonomy:
+\begin{enumerate}
+    \item \textbf{Healthy Crop:} Uninfected, vigorous green canopy foliage.
+    \item \textbf{Rice Blast (\textit{Magnaporthe oryzae}):} Ascomycete fungal pathogen producing diamond- or spindle-shaped lesions with gray centers and brown margins.
+    \item \textbf{Brown Spot (\textit{Bipolaris oryzae}):} Fungal pathogen causing oval, dark-brown foliar spots with chlorotic yellow halos.
+    \item \textbf{Leaf Scald (\textit{Gerlachia oryzae}):} Foliar fungal pathogen manifesting as large, chevron-patterned lesions with alternating light and dark brown zonate bands.
+    \item \textbf{Bacterial Blight (\textit{Xanthomonas oryzicola}):} Destructive bacterial pathogen causing translucent, water-soaked linear streaks that turn yellow-orange with bacterial exudate.
+\end{enumerate}
+
+\subsection{Rigorous Data Partitioning and Leakage Prevention}
+The curated corpus is strictly partitioned following a deterministic three-way split:
+\begin{itemize}
+    \item \textbf{Training Partition (70\%):} Utilized exclusively for gradient descent parameter optimization of the attention projections and multi-task prediction heads.
+    \item \textbf{Calibration Partition (15\%):} Dedicated strictly to post-hoc temperature scaling ($T^*$) optimization and isotonic regression fitting. Zero gradient backpropagation occurs on this set.
+    \item \textbf{Held-Out Test Partition (15\%, $N = 490$ samples):} Completely isolated until final evaluation, used exclusively to compute unbiased test Macro F1, Accuracy, ECE, and Brier metrics.
+\end{itemize}
+
+\subsection{Strict Frozen Ablation Protocol ($E_1$--$E_4$)}
+To eliminate confirmation bias and ensure rigorous scientific reproducibility, all architectural ablation stages ($E_1$--$E_4$) are evaluated under an identically frozen training protocol across three distinct random seeds ($\text{Seed} \in \{42, 123, 999\}$):
+\begin{itemize}
+    \item \textbf{Experiment $E_1$ (Baseline Linear Probe):} Evaluates direct linear classification from frozen DINOv2 visual features, measuring the standalone representation capacity of the foundation vision encoder.
+    \item \textbf{Experiment $E_2$ (+ Spatial Graph Transformer):} Introduces multi-head spatial graph self-attention across 8-connected grid patches, quantifying the empirical gain from spatial neighbor aggregation.
+    \item \textbf{Experiment $E_3$ (+ Temporal Progression Transformer):} Incorporates the sequence transformer with learnable CLS token to evaluate longitudinal progression modeling.
+    \item \textbf{Experiment $E_4$ (Full Cross-Attention Fusion):} Evaluates the full unified architecture, dynamically fusing visual queries with spatial, temporal, and environmental context representations.
+\end{itemize}
+
+\input{tables/hyperparameters.tex}

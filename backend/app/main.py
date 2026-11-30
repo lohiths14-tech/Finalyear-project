@@ -8,7 +8,7 @@ import uuid
 
 from fastapi import FastAPI, HTTPException, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security.api_key import APIKeyHeader
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
@@ -30,6 +30,13 @@ from .core.limiter import limiter
 from .core.logger import logger
 from .db.database import engine, init_db
 from .services.inference_service import InferenceService
+
+# Try to import OpenTelemetry for distributed tracing
+try:
+    from .core.otel import setup_otel
+    OTEL_AVAILABLE = True
+except ImportError:
+    OTEL_AVAILABLE = False
 
 # Rate limiter moved to .core.limiter to avoid circular imports
 
@@ -273,6 +280,13 @@ async def root():
 @app.get(f"{PREFIX}/healthz")
 async def liveness_probe():
     """Kubernetes Liveness probe: returns 200 immediately if process is alive."""
+    # Initialize OpenTelemetry if available
+    if OTEL_AVAILABLE and not getattr(app.state, "otel_initialized", False):
+        try:
+            setup_otel(app, service_name=settings.PROJECT_NAME)
+            app.state.otel_initialized = True
+        except Exception:
+            pass
     return {"status": "ok", "probe": "liveness"}
 
 

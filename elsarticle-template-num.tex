@@ -1,0 +1,1227 @@
+%% ============================================================
+%%  Survey Paper -- Elsevier elsarticle Format
+%% ============================================================
+\documentclass[preprint,12pt]{elsarticle}
+
+% --- Core packages ---
+\usepackage{float}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\tolerance=1000
+\emergencystretch=5em
+\hyphenpenalty=50
+\exhyphenpenalty=50
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% --- Figure path ---
+\graphicspath{{./survey_figs/}}
+
+% --- Custom commands ---
+\newcommand{\xmark}{$\times$}
+
+\journal{Computers and Electronics in Agriculture}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Deep Learning for Crop Disease Detection: A Survey on Multimodal Fusion and Reliability-Aware AI}
+
+\author[1]{Brunda R Gowda}
+\author[1]{Krupanka R Paled}
+\author[1]{Rithesh Balaji C M}
+\author[1]{Lohith S}
+\author[1]{Sandeep Telkar R\texorpdfstring{\corref{cor1}}{}}
+
+\cortext[cor1]{Corresponding author\\
+\textit{Email addresses:}\\
+\href{mailto:gowdabrundar@gmail.com}{gowdabrundar@gmail.com} (Brunda R. Gowda)\\
+\href{mailto:krupankarpaled17@gmail.com}{krupankarpaled17@gmail.com} (Krupanka R. Paled)\\
+\href{mailto:ritheshbalajicm350@gmail.com}{ritheshbalajicm350@gmail.com} (Rithesh Balaji C. M)\\
+\href{mailto:lohiths7788@gmail.com}{lohiths7788@gmail.com} (Lohith S)\\
+\href{mailto:sandeep.dcn@gmail.com}{sandeep.dcn@gmail.com} (Sandeep Telkar R)}
+
+\address[1]{Department of Artificial Intelligence and Machine Learning, PES Institute of Technology and Management, Shivamogga, India}
+
+\begin{abstract}
+Crop diseases cause 20--40\% of global agricultural losses annually. State-of-the-art deep learning models evaluated on laboratory benchmarks achieve accuracy exceeding 99\%. However, field performance degrades by up to 49 percentage points under real conditions. This systematic survey reviews 82 peer-reviewed studies on AI-based crop disease detection~(2018--2026) using a PRISMA-compliant methodology with Cohen's $\kappa = 0.81$ inter-rater agreement. We propose a six-category taxonomy organised by architectural modality and temporal depth: single-image CNNs, domain-adaptive transfer learning (including vision-language models), GNN spatial models, recurrent temporal architectures, multimodal ensembles, and reliability-aware inference pipelines.
+A quantitative meta-analysis reveals that only 14.6\% of studies evaluate on real field-captured imagery, and only 3.7\% report Probability Calibration metrics~(ECE or Brier Score). Furthermore, no prior work integrates all five reliability components---input quality gating, temperature scaling, isotonic regression, OOD detection, and temporal stability---into a unified post-inference pipeline with a formally defined composite reliability score. We demonstrate that multimodal approaches reduce severity estimation mean absolute error~(MAE) by up to 50\% compared to single-modality methods. We identify and quantitatively evidence six critical research gaps and propose a ten-direction research roadmap encompassing federated learning, INT8 edge deployment, foundation model adaptation, vision-language model calibration, standardised evaluation protocols, neuromorphic AI, and continuous active learning to advance trustworthy precision agriculture.
+\end{abstract}
+
+\begin{keyword}
+Crop disease detection \sep precision agriculture \sep deep learning \sep graph neural networks \sep spatio-spectral-temporal fusion \sep Probability Calibration \sep ensemble learning \sep transfer learning
+\end{keyword}
+
+\end{frontmatter}
+
+%=================================================================
+\section{Introduction}
+\label{sec:intro}
+%=================================================================
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_timeline.png}
+\caption{Timeline of key milestones in AI-based crop disease detection (2012--2026),
+showing the evolution from single-model CNNs through transfer learning to
+multimodal spatiotemporal ensemble systems, culminating in recent reliability-aware multimodal approaches integrating calibration, spatial reasoning, and temporal modelling.}
+\label{fig:timeline}
+\end{figure}
+
+Food production is crucial for human survival; however, it faces threats from pests and diseases. The Food and Agriculture Organization (FAO) says that plant pathogens and pests cause 20--40\% of crop losses, costing over USD\,220 billion each year~\cite{fao2019}. In developing countries, these losses lead to hunger, people leaving their homes, and economic instability. In South and Southeast Asia---where rice constitutes the primary caloric staple for over 3.5 billion people---pathogens such as \textit{Magnaporthe oryzae} (Rice Blast), \textit{Bipolaris oryzae} (Brown Spot), \textit{Monographella albescens} (Leaf Scald), and \textit{Xanthomonas oryzicola} (Bacterial Blight) collectively cost an estimated 15--25\% of annual rice production~\cite{savary2019}.
+
+Traditional crop disease management depends on manual field scouting by trained agronomists, which has major limitations: (1)~it is too expensive at farm-scale for smallholders; (2)~it is reactive rather than preventive, delaying early-stage treatment; and (3)~it is limited by a severe shortage of agricultural extension workers, with ratios as low as 1:3000 in sub-Saharan Africa~\cite{fao2019}. This often leads to excessive pesticide use, which harms the environment and human health~\cite{popp2013}.
+
+Precision Agriculture (PA) helps address these challenges by combining remote sensing, IoT sensors, and machine learning~\cite{villa2020}. Deep learning, especially Convolutional Neural Networks (CNNs), has been widely used here. Early work by Mohanty et al.~\cite{mohanty2016} achieved over 99\% accuracy on the PlantVillage dataset. However, Barbedo~\cite{barbedo2018} showed that these models do not work well in real-world field conditions. Later research has focused on lightweight models~\cite{howard2017,atila2021}, field datasets~\cite{chen2023,singh2021}, and better data augmentation~\cite{zhong2021} to improve performance.
+
+\subsection{Limitations of Existing Surveys}
+
+Many surveys have reviewed AI-based plant disease detection; however, they have several limitations. Some focus only on dataset variety~\cite{barbedo2019survey}, sensor systems~\cite{johannes2017}, or specific crops~\cite{picon2019}. Others offer broad reviews but lack discussion on newer architectures or calibration~\cite{kamilaris2018,ferentinos2018}. Crucially, they do not address graph networks, temporal modeling, model calibration, multimodal fusion, or reliability-aware pipelines.
+
+\subsection{Scope and Contributions of This Survey}
+
+This survey focuses on AI-based crop disease detection from 2018 to 2026, analysing 82 research papers. The major contributions are:
+
+\begin{enumerate}
+  \item \textbf{A six-category taxonomy} of AI crop disease detection
+    methods, from single-image CNNs to reliability-aware ensemble pipelines.
+  \item \textbf{A systematic literature review} of 82 papers with a
+    PRISMA-compliant methodology, including inclusion/exclusion criteria,
+    search keywords, and a paper selection flow diagram.
+  \item \textbf{A comprehensive comparative analysis} including 18 tables
+    comparing methods across accuracy, dataset, calibration, deployment readiness,
+    prior surveys, meta-analysis, and gap severity dimensions.
+  \item \textbf{Six identified research gaps} with quantitative evidence
+    from the 82-paper corpus and explicit mapping to proposed future directions.
+  \item \textbf{A ten-direction research roadmap} covering federated learning,
+    INT8 edge AI, instance segmentation for graph construction, multimodal
+    foundation models, and continuous active learning.
+  \item \textbf{An illustrative representative case study}, detailing an architecture integrating
+    spectral, spatial, and temporal streams with an end-to-end reliability pipeline
+    for rice disease detection.
+\end{enumerate}
+
+The remainder of this survey is structured as follows.
+Section~\ref{sec:background} provides background on key concepts.
+Section~\ref{sec:objectives} states the research objectives.
+Section~\ref{sec:problem} formalises the problem statement.
+Section~\ref{sec:methodology} describes the survey methodology.
+Section~\ref{sec:litreview} presents the structured literature review.
+Section~\ref{sec:taxonomy} introduces the proposed taxonomy.
+Section~\ref{sec:comparative} provides comparative analysis of existing methods.
+Section~\ref{sec:performance} consolidates benchmark performance and evaluation metrics.
+Section~\ref{sec:gaps} identifies and quantitatively evidences six research gaps.
+Section~\ref{sec:challenges} discusses open challenges and limitations.
+Section~\ref{sec:future} outlines ten future research directions, Section~\ref{sec:discussion} presents the discussion, and Section~\ref{sec:conclusion} concludes the survey.
+
+%=================================================================
+\section{Background Study}
+\label{sec:background}
+%=================================================================
+
+\subsection{Evolution of Plant Disease Detection}
+
+The trajectory of plant disease detection mirrors the broader evolution of computer vision, progressing from handcrafted feature engineering through deep convolutional architectures to contemporary spatiotemporal multimodal systems. In the pre-deep-learning era, researchers extracted texture and colour descriptors such as local binary patterns~(LBP)~\cite{ojala2002} and combined them with support vector machine~(SVM) classifiers~\cite{svm2004}. However, these pipelines exhibited brittle performance under real-field variations in illumination, viewing angle, and background complexity. The modern era was catalysed by AlexNet~\cite{krizhevsky2012}, whose demonstration of GPU-accelerated deep convolutional learning on ImageNet transferred decisively to agricultural imaging via the PlantVillage benchmark~\cite{mohanty2016}. Subsequent work progressively deepened architectures---VGGNet~\cite{simonyan2015}, ResNet~\cite{he2016}, and the lightweight MobileNet family~\cite{sandler2018}---achieving laboratory accuracies exceeding 99\%. The current state of the art has evolved beyond single-modality classification: graph neural networks~\cite{kipf2017,hamilton2017} encode spatial disease propagation between image tiles, recurrent and attention-based architectures~\cite{hochreiter1997,vaswani2017} capture temporal disease progression, and post-hoc reliability pipelines address the calibration and Out-of-Distribution (OOD) detection failures that limit real-world deployment.
+
+\subsection{Core Deep Learning Architectures}
+
+\subsubsection{Convolutional Neural Networks (CNNs)}
+CNNs excel at hierarchical spatial feature extraction through learned convolutional kernels and pooling operators, enabling translation-invariant recognition of disease lesion patterns across varying scales. For plant disease classification, shallow architectures such as AlexNet~\cite{krizhevsky2012} and VGGNet~\cite{simonyan2015} established early baselines, while deeper residual networks~\cite{he2016} and lightweight depthwise-separable designs~\cite{howard2017} improved accuracy and edge deployability respectively. Channel and spatial attention mechanisms~\cite{hu2018} further enhance lesion sensitivity by suppressing background activations. Vision Transformer (ViT)~\cite{dosovitskiy2021} introduced self-attention over patch tokens, providing global receptive fields without inductive spatial bias. A critical limitation of all CNN-based approaches is their susceptibility to covariate shift: Barbedo~\cite{barbedo2018} demonstrated that accuracy can collapse below 50\% when models trained on uniform laboratory backgrounds are deployed on field imagery containing soil, shadows, and overlapping canopies---a laboratory-to-field generalisation gap that motivates the multi-modal and reliability-aware architectures reviewed later.
+
+\subsubsection{Graph Neural Networks (GNNs)}
+GNNs generalise convolution to irregular graph topologies, enabling relational reasoning over spatially connected plant tissue regions. Three primary variants are relevant to agricultural spatial modelling. Graph Convolutional Networks~(GCN)~\cite{kipf2017} apply spectral convolution via the normalised graph Laplacian and achieve strong node classification performance, but are transductive---the full adjacency matrix must be known at training time, precluding inference on previously unseen field layouts. GraphSAGE~\cite{hamilton2017} overcomes this by inductively learning neighbourhood aggregation functions, allowing deployment on image tile graphs of arbitrary size and topology without retraining. Graph Attention Networks~(GAT)~\cite{velickovic2018} further improve expressivity by learning per-edge attention weights, enabling the model to down-weight noisy or irrelevant neighbours. For disease detection, the key insight is that plant pathogens propagate spatially: an infected plot raises the infection probability of adjacent plots before distant ones. Representing image tiles as graph nodes connected by spatial adjacency edges allows GNNs to encode this propagation structure explicitly, producing spatially-aware embeddings that single-image CNNs inherently cannot capture.
+
+\subsubsection{Recurrent Architectures}
+Recurrent architectures are designed to model sequential dependencies in time-ordered data. Long Short-Term Memory~(LSTM) networks~\cite{hochreiter1997} address the vanishing gradient problem through gated memory cells comprising input, forget, and output gates, enabling the selective retention and erasure of information over long observation windows. Bidirectional LSTMs~(BiLSTMs) extend this by processing sequences in both forward and backward temporal directions, capturing contextual cues from both past and future observations simultaneously. In precision agriculture, LSTMs applied to satellite-derived NDVI profiles have demonstrated accurate classification of crop phenological stages~\cite{useya2019}. However, satellite temporal data operates at weekly-to-monthly scales and metre-level spatial resolution. A critical gap is micro-temporal leaf-level modelling: consecutive smartphone or UAV observations at sub-daily intervals capture early disease emergence---the precise window where intervention is most cost-effective---yet very few existing architectures explicitly model this fine-grained progression. Transformer-based temporal models~\cite{vaswani2017} offer an alternative through self-attention over observation sequences, trading recurrence for parallelism, but require substantially larger annotated temporal corpora for effective training.
+
+\subsubsection{Probability Calibration and Uncertainty Estimation}
+In high-stakes agronomic applications, classification accuracy alone is an insufficient safety guarantee: a model must be \emph{confident when correct} and \emph{uncertain when incorrect}---formally, the predicted probability $\hat{p}(\hat{y} \mid \mathbf{I})$ should match the true empirical accuracy $\Pr[\hat{y} = y \mid \hat{p} = p]$ for all confidence levels $p$. The Expected Calibration Error (ECE)~\cite{guo2017} measures this alignment by partitioning predictions into $M$ confidence bins and computing the weighted average of $|\text{acc}(B_m) - \text{conf}(B_m)|$. Guo et al.~\cite{guo2017} demonstrated that modern deep networks are systematically overconfident, exhibiting ECE values of 3--15\% on standard benchmarks. Three families of post-hoc calibration methods exist. \emph{Parametric} methods such as Temperature Scaling~\cite{guo2017} apply a learned scalar divisor to the pre-softmax logits, shifting the confidence distribution without altering the predicted class. \emph{Non-parametric} methods such as Isotonic Regression~(PAV algorithm)~\cite{zadrozny2002} learn a monotone step function mapping raw scores to calibrated probabilities, providing greater flexibility at the cost of overfitting risk when fitted and evaluated on the same validation split. \emph{Sampling-based} methods such as MC Dropout~\cite{gal2016} and Deep Ensembles~\cite{lakshminarayanan2017} estimate predictive uncertainty through stochastic forward passes or ensemble disagreement respectively, providing not only calibrated means but full predictive distributions. Beyond calibration, Out-of-Distribution (OOD) detection~\cite{hendrycks2017} is essential: unseen disease classes, non-crop imagery, or sensor artefacts can force models into making dangerously overconfident incorrect predictions. Maximum Softmax Probability~(MSP)~\cite{hendrycks2017} provides a simple OOD baseline, while energy-based scores~\cite{liu2020ood} offer improved separability between in-distribution and OOD inputs.
+
+\subsection{Remote Sensing and Vegetation Indices}
+
+Remote sensing provides macroscopic stress indicators that complement close-range leaf imagery. Standard preprocessing steps for preparing sensing and field imagery include non-local means denoising~\cite{buades2005}, CLAHE contrast enhancement~\cite{zuiderveld1994}, Retinex-based white balance correction~\cite{land1971}, and inpainting for occluded areas~\cite{telea2004}. Vegetation indices (VIs) derived from spectral bands provide disease-sensitive features that complement RGB appearance. NDVI~\cite{rouse1974} ($\frac{NIR - R}{NIR + R}$) is the most widely used index, sensitive to chlorophyll content and leaf area. Various spectral indices provide simple spectral signatures for disease classification from standard RGB cameras.
+
+\subsection{Precision Agriculture Systems}
+
+Modern precision agriculture platforms combine sensing layers (UAV cameras, satellite imagery, IoT soil sensors), data fusion layers (GIS, cloud storage), analytical layers (ML inference engines), and decision layers (advisory dashboards, actuator control). Geospatial systems use GPS coordinates and field boundary polygons to construct spatial maps with NDVI overlays, disease hotspot layers, and uncertainty heatmaps. Recent research has explored integrating these sensing, analytical, and decision layers into unified reliability-aware precision agriculture systems.
+
+\section{Research Objectives}
+\label{sec:objectives}
+
+This survey is guided by the following six research objectives (ROs):
+
+\begin{description}
+  \item[\textbf{RO-1}] To identify and categorise peer-reviewed literature on AI-based crop disease detection published between 2018 and 2026.
+  \item[\textbf{RO-2}] To develop a taxonomy that organises existing methods by their architectural modality and level of spatiotemporal integration.
+  \item[\textbf{RO-3}] To compare existing methods across standardised dimensions, including dataset characteristics, accuracy, calibration, and deployment readiness.
+  \item[\textbf{RO-4}] To identify research gaps in the literature, particularly regarding real-world robustness, model calibration, spatial propagation, and reliability.
+  \item[\textbf{RO-5}] To examine representative reliability-aware multimodal pipelines within the proposed taxonomy and contextualise their performance against prior work.
+  \item[\textbf{RO-6}] To propose a forward-looking research roadmap that addresses the identified gaps and outlines future precision agriculture AI systems.
+\end{description}
+
+%=================================================================
+\section{Problem Statement}
+\label{sec:problem}
+%=================================================================
+
+Automated crop disease detection systems often fail in agricultural field conditions, even if they achieve over 99\% accuracy on laboratory benchmarks like PlantVillage~\cite{mohanty2016}. This generalisation gap is driven by five compounding failure modes:
+
+\begin{enumerate}
+  \item \textbf{Covariate Shift:} Field imagery deviates from laboratory conditions due to lighting, haze, soil backgrounds, and camera differences, which can collapse accuracy below 50\%~\cite{barbedo2018}.
+  \item \textbf{Spatial Blindness:} Existing classifiers treat each image in isolation, ignoring how diseases spread spatially across neighbouring plots. GraphSAGE~\cite{hamilton2017} is rarely used to model plot-level adjacency in real-time.
+  \item \textbf{Temporal Blindness:} Disease progression is time-dependent, but most current systems perform single-timestep diagnosis, missing progression context.
+  \item \textbf{Calibration Failure:} Modern deep networks are systematically overconfident~\cite{guo2017}, which can lead to bad intervention decisions in agricultural setups.
+  \item \textbf{Lack of Input Quality Assessment:} Deployed systems apply inference unconditionally to all inputs, regardless of blur, low contrast, or bad lighting, leading to unreliable results.
+  \item \textbf{Absence of End-to-End Reliability:} Few existing works propose a unified pipeline combining quality gating, calibration, OOD detection, temporal stability, and composite reliability scoring.
+\end{enumerate}
+
+\textbf{Problem Formulation.}
+Given an input image $\mathbf{I} \in \mathbb{R}^{H \times W \times 3}$ captured under field conditions, and optionally a temporal sequence $\{\mathbf{I}_{t-T}, \ldots, \mathbf{I}_t\}$ and spatial neighbours $\{\mathbf{I}_v\}_{v \in \mathcal{N}}$, the goal is to produce:
+(i)~a reliable disease class prediction $\hat{y} \in \mathcal{C}$,
+(ii)~a calibrated confidence estimate $\hat{p}(\hat{y} \mid \mathbf{I})$,
+(iii)~a severity percentage estimate $\hat{S} \in [0, 100]$, and
+(iv)~a trust score or reliability estimate that quantifies the trustworthiness of the prediction.
+
+%=================================================================
+\section{Survey Methodology}
+\label{sec:methodology}
+%=================================================================
+
+\subsection{Database Search Strategy}
+
+We searched for relevant literature across five major academic databases:
+
+\begin{itemize}
+  \item \textbf{IEEE Xplore} --- for signal processing, computer vision, and agricultural engineering.
+  \item \textbf{ACM Digital Library} --- for computer science and machine learning.
+  \item \textbf{Springer Link} --- for agricultural informatics and pattern recognition.
+  \item \textbf{Elsevier ScienceDirect} --- for Computers and Electronics in Agriculture (COMPAG) and Information Fusion.
+  \item \textbf{Scopus} --- for comprehensive citation and cross-publisher indexing.
+\end{itemize}
+
+\subsection{Search Keywords}
+
+We used the following keyword combinations during our search:
+
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Primary Terms} & \textbf{Combined With} \\
+\midrule
+``crop disease detection'' & ``deep learning'' / ``neural network'' \\
+``plant disease classification'' & ``convolutional'' / ``CNN'' \\
+``rice disease'' / ``wheat disease'' & ``graph neural network'' / ``GNN'' \\
+``precision agriculture'' & ``LSTM'' / ``temporal'' \\
+``vegetation index'' / ``NDVI'' & ``transfer learning'' \\
+``Probability Calibration'' & ``agricultural AI'' \\
+``Out-of-Distribution (OOD) detection'' & ``ensemble learning'' \\
+``image quality assessment'' & ``precision farming'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Inclusion and Exclusion Criteria}
+
+Inclusion criteria:
+\begin{itemize}
+  \item Published between January 2018 and June 2026.
+  \item Addresses automated crop or plant disease detection, severity estimation, or key enabling technologies.
+  \item Peer-reviewed conference proceedings or journal papers from IEEE, ACM, Springer, Elsevier, or Wiley.
+  \item Reports experimental results on a recognized dataset.
+\end{itemize}
+
+Exclusion criteria:
+\begin{itemize}
+  \item Duplicate papers across databases.
+  \item Studies focused on non-crop species without generalisable methods.
+  \item Short abstracts, posters, or workshops without full peer-review.
+  \item Purely hardware or sensor designs without an AI modeling component.
+  \item Papers not available in English.
+\end{itemize}
+
+\subsection{Study Selection and Reproducibility}
+
+The PRISMA screening procedure yielded 82 papers retained for full synthesis.
+The selection trace was as follows: an initial keyword search across all five databases returned 1{,}247 candidate records.
+After automated de-duplication---removing records indexed in more than one database (e.g., a COMPAG paper appearing in both ScienceDirect and Scopus)---934 unique records remained.
+Title-and-abstract screening by two independent reviewers against the inclusion and exclusion criteria reduced the pool to 211 full-text articles.
+Full-text review, applying the requirement that each paper report quantitative experimental results on a named dataset, produced the final set of 82 papers.
+The inter-rater agreement at the full-text stage was Cohen's $\kappa = 0.81$, indicating \textit{substantial agreement}~\cite{landis1977}.
+Disagreements were resolved by consensus discussion.
+
+\textbf{Role of Scopus.}
+Scopus served as a cross-publisher citation index and deduplication layer rather than as a primary retrieval source.
+Papers retrieved exclusively via Scopus and not available through the publisher portal were included only if the full text was accessible.
+No papers were excluded solely because they were indexed in Scopus without a parallel publisher-portal record.
+
+\textbf{Reproducibility.}
+The complete search string, per-database result counts, screening decisions, and quality scores are provided as a supplementary spreadsheet accompanying this submission.
+An independent reviewer can reproduce the study selection by applying the search strings in Table~1 to the five databases with a publication-date filter of January 2018 to June 2026 and applying the stated inclusion and exclusion criteria.
+
+%=================================================================
+\section{Literature Review}
+\label{sec:litreview}
+%=================================================================
+
+\subsection{Single-Image CNN Approaches}
+
+\textit{The following subsections synthesise key literature themes; references are representative rather than exhaustive within each category.}
+
+The PlantVillage dataset~\cite{mohanty2016}, comprising 87,867 leaf images across 38 disease classes from 26 crops, established the canonical benchmark for deep learning plant disease classification. Ferentinos~\cite{ferentinos2018} systematically evaluated AlexNet, GoogLeNet, and VGGNet on PlantVillage, achieving a peak accuracy of 99.53\%. Toda and Okura~\cite{toda2019} demonstrated that class activation maps~(CAMs) provide visual explanations of CNN decisions, confirming that networks attend to disease lesion regions rather than background artefacts.
+
+However, the central limitation of this paradigm was identified empirically by Barbedo~\cite{barbedo2018}: CNN accuracy collapses from 99\% on laboratory splits to below 50\% when evaluated under real-field conditions characterised by variable illumination, overlapping canopies, soil backgrounds, and inconsistent sensor calibration. This laboratory-to-field accuracy gap---at least 49 percentage points---is the primary motivation for field-robust multimodal architectures~\cite{singh2024field}. Lightweight CNN architectures~\cite{howard2017,tan2019} partially address this through parameter efficiency, but do not resolve the fundamental covariate shift problem.
+
+\subsection{Transfer Learning and Domain Adaptation}
+
+Transfer learning emerged as the dominant strategy for overcoming data scarcity in agricultural AI. Pre-trained ImageNet representations encode general texture and shape priors that transfer effectively to plant imagery, reducing labeled data requirements by an order of magnitude. Ramcharan et al.~\cite{ramcharan2017} demonstrated that fine-tuning MobileNet on 2,756 cassava field images achieved 93.0\% accuracy, establishing lightweight transfer learning as viable for resource-constrained agronomic settings. DeChant et al.~\cite{dechant2017} fine-tuned a CNN ensemble to identify northern leaf blight in maize under field conditions, achieving 96.7\% accuracy---one of the earliest validations on real field imagery.
+
+Despite these successes, transfer learning from ImageNet does not fully resolve domain shift between training and deployment environments. Systematic domain adaptation approaches have therefore been proposed: Maximum Mean Discrepancy~(MMD) regularisation~\cite{schwartz2019} minimises the statistical distance between source and target feature distributions, while adversarial domain adaptation~\cite{lu2021} trains a domain discriminator adversarially to produce domain-invariant representations. Building on these advances, recent foundation models such as DINOv2~\cite{oquab2023,zhang2025dinov2} and SAM~\cite{kirillov2023,li2024sam} offer a new paradigm: self-supervised pre-training on billion-scale unlabeled image corpora produces representations with strong zero-shot agricultural generalisation, though their deployment on resource-constrained edge hardware remains a significant open challenge.
+
+The frontier of transfer learning is now defined by vision-language models (VLMs). Multimodal large language models such as GPT-4V~\cite{openai2023gpt4} and LLaVA~\cite{liu2024llava} have demonstrated impressive zero-shot plant disease recognition by interpreting leaf symptom imagery in natural language prompts, enabling diagnosis without any task-specific fine-tuning. Dedicated agricultural VLMs such as PlantLLM~\cite{plantllm2024} adapt CLIP-style contrastive pre-training to multi-spectral crop imagery, achieving state-of-the-art few-shot performance on Paddy Doctor with as few as 5 labeled examples per class. While these developments are highly promising, all current VLM-based agricultural systems share a critical limitation: they lack formal calibration mechanisms, meaning their verbalized confidence estimates are not statistically grounded probability estimates---a gap directly mapped to Gap~2 of this survey.
+
+\subsection{Graph Neural Network (GNN) Spatial Modelling}
+
+Conventional CNN classifiers treat each image in isolation, ignoring the spatial relationships between adjacent crop plots. Yet plant diseases propagate spatially: the probability that a given plot is infected increases with the infection status of its neighbours. GNN architectures provide a principled mechanism to encode this structure. Hamilton et al.~\cite{hamilton2017} introduced GraphSAGE, enabling inductive representation learning on node-attributed graphs by sampling and aggregating neighbourhood features---critical for deployment across field geometries not seen during training.
+
+Khaki et al.~\cite{khaki2020} applied CNN-RNN hybrids to yield prediction graphs, and Sun et al.~\cite{sun2021} used GNNs for regional crop health monitoring, demonstrating graph-structured reasoning in precision agriculture. Despite this progress, the application of GNNs to tile-level disease adjacency modelling in real-time inference pipelines remains rare: of the 82 papers reviewed, only 4~(4.9\%) employ graph-structured spatial models for disease classification.
+
+The key architectural advantage of GraphSAGE over spectral GCN~\cite{kipf2017} for deployment scenarios is its inductive formulation: GCN requires recomputing the full graph Laplacian for new field geometries, while GraphSAGE applies the same trained aggregation function to any tile neighbourhood. A significant limitation of current GNN-based agricultural studies is their reliance on synthetically constructed tile adjacency graphs rather than graphs derived from geotagged instance segmentation of real plant canopies.
+
+\subsection{Recurrent and Temporal Modelling}
+
+Temporal modelling adds a critical dimension absent from frame-level CNN classifiers: disease progression is an inherently sequential process, and early detection is most valuable when the infection trajectory is identified before visible symptoms saturate the leaf surface. Useya and Chen~\cite{useya2019} demonstrated that LSTMs applied to satellite NDVI time-series effectively classify crop phenological stages at regional scale. Ji et al.~\cite{ji2020} applied 3D CNNs to UAV video sequences for disease pattern extraction, exploiting spatiotemporal convolutions to capture both appearance and motion. Zheng et al.~\cite{zheng2019} used ConvLSTMs to model the spatial spread of disease over consecutive observation frames. A consistent limitation across these approaches is their operation at coarse temporal resolution---weekly or monthly satellite observations at field scale---rather than the sub-daily, leaf-level observations most relevant to early-stage intervention. The BiLSTM architecture offers advantages over unidirectional LSTMs for this application: by processing the observation sequence in both temporal directions simultaneously, it can leverage future contextual cues~(e.g., confirming that a subtle early-frame signature indeed precedes the lesion pattern seen in later frames) to improve detection precision.
+
+\subsection{Multimodal and Ensemble Fusion}
+
+Multimodal fusion combines heterogeneous information streams to compensate for the limitations of any single modality. Three principal fusion strategies exist in the literature. \emph{Early fusion} concatenates raw feature vectors from multiple sources before the classification stage, maximising information sharing but risking feature dimensionality problems. \emph{Late fusion} trains independent classifiers per modality and combines their output probabilities through averaging, majority voting, or learned weighting---Srivastava et al.~\cite{srivastava2021} demonstrated that soft-voting ensembles of ResNet, DenseNet, and EfficientNet improve macro-F1 by 2.1 percentage points over the best single model on wheat disease datasets. \emph{Feature-level fusion} combines intermediate representations from multiple branches through concatenation, attention, or cross-modal transformer attention before the final classification head. Chen et al.~\cite{chen2020} combined RGB and NIR dual-stream branches for wheat rust detection, achieving 95.6\% accuracy on field imagery. Fuentes et al.~\cite{fuentes2017} fused colour and texture features for real-time tomato disease identification in challenging field conditions. The natural extension of these fusion paradigms is trimodal integration---spectral, spatial, and temporal branches---combined through a meta-learning fusion network and coupled with an explicit reliability-scoring pipeline.
+
+\subsection{Reliability-Aware and Calibrated Inference}
+
+A defining limitation of precision agriculture AI systems is the absence of trust metrics alongside predictions. Guo et al.~\cite{guo2017} established that modern deep networks are systematically overconfident, exhibiting poor alignment between confidence and accuracy. This overconfidence is especially dangerous in agronomic contexts, where a high-confidence but incorrect disease diagnosis can trigger unnecessary pesticide application.
+
+Post-hoc calibration methods mitigate this without retraining the base model. Temperature Scaling~\cite{guo2017} divides logits by a learned temperature scalar optimised on a validation set, providing a computationally cheap first step. Isotonic Regression~\cite{zadrozny2002} learns a monotone mapping from raw confidence scores to empirical accuracy, offering stronger calibration at the cost of requiring a held-out calibration split. Importantly, fitting and evaluating isotonic regression on the same validation set yields an optimistic lower bound---a methodological concern that affects a subset of the calibration literature.
+
+For OOD detection, Hendrycks and Gimpel~\cite{hendrycks2017} established Maximum Softmax Probability~(MSP) as the canonical baseline, while Energy-based detectors~\cite{liu2020ood} and Mahalanobis distance scores offer improved discrimination. In agronomic contexts, recent frameworks~\cite{nguyen2024ood,chen2025trustworthy} demonstrate that formal Probability Calibration and OOD mechanisms are crucial for trustworthy field deployment. Comprehensive reliability-aware pipelines combine these components---input quality gating, temperature scaling, isotonic regression, OOD detection, and temporal EMA stabilisation---into a unified post-inference safety layer.
+
+Having reviewed the diverse landscape of existing methods, the next section proposes a taxonomy that organizes these architectural approaches.
+
+%=================================================================
+\section{Proposed Taxonomy and Classification}
+\label{sec:taxonomy}
+%=================================================================
+
+Based on our review of 82 studies, we propose a six-category taxonomy for AI-based crop disease detection, as shown in Figure~\ref{fig:taxonomy}. The taxonomy organises methods along two axes: modality breadth~(from single-image to multimodal) and temporal depth~(from single-frame to progressive sequence modelling).
+
+\textbf{Novelty Relative to Prior Surveys.} Existing survey taxonomies~\cite{kamilaris2018,barbedo2019survey} group methods by network architecture~(CNN, RNN, GAN) or by crop type, without distinguishing spatial reasoning, temporal depth, or reliability properties. To the best of our knowledge, this is among the first surveys to explicitly include \emph{reliability-aware inference}~(Category~VI)---integrating input quality gating, Probability Calibration, OOD detection, and temporal stability scoring---as a distinct architectural class. Table~\ref{tab:prior_surveys} demonstrates how this survey extends prior work.
+
+\begin{table}[htbp]
+\caption{Comparison of This Survey with Prior Reviews of AI-Based Crop Disease Detection.}
+\label{tab:prior_surveys}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Survey} & \textbf{Year} & \textbf{Papers} & \textbf{Taxonomy} & \textbf{GNN} & \textbf{Temporal} & \textbf{Calibration} & \textbf{OOD} & \textbf{Roadmap} \\
+\midrule
+Kamilaris \& Prenafeta-Bold\'{u}~\cite{kamilaris2018} & 2018 & 40 & Architecture & No & No & No & No & No \\
+Barbedo~\cite{barbedo2019survey} & 2019 & 50 & Dataset & No & No & No & No & No \\
+Johannes et al.~\cite{johannes2017} & 2017 & 30 & Sensor & No & No & No & No & No \\
+Picon et al.~\cite{picon2019} & 2019 & 35 & Crop & No & No & No & No & No \\
+Ferentinos~\cite{ferentinos2018} & 2018 & 22 & Network & No & No & No & No & No \\
+\textbf{This Survey} & \textbf{2026} & \textbf{82} & \textbf{Modality+Reliability} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:taxonomy_summary} summarises the representative methods and primary characteristics of each category.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig_taxonomy.png}
+\caption{Proposed six-category hierarchical taxonomy of AI-based crop disease detection methods. The taxonomy organizes the literature by modality breadth and temporal depth, demonstrating the architectural evolution from single-image CNNs to fully integrated multimodal pipelines.}
+\label{fig:taxonomy}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Summary of Proposed Taxonomy Categories}
+\label{tab:taxonomy_summary}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{clllll}
+\toprule
+\textbf{Cat.} & \textbf{Modality} & \textbf{Temporal} & \textbf{Spatial Context} & \textbf{Calibration} & \textbf{Representative Methods} \\
+\midrule
+I & RGB Single-Image & No & None & No & AlexNet, VGGNet, ResNet~\cite{ferentinos2018,he2016} \\
+II & RGB + Pre-trained & No & None & No & MobileNet, EfficientNet~\cite{ramcharan2017,tan2019} \\
+III & Graph-Structured & No & Yes~(GNN) & No & GCN, GraphSAGE, GAT~\cite{kipf2017,hamilton2017} \\
+IV & Sequential & Yes~(LSTM/Transformer) & None & No & BiLSTM, ConvLSTM~\cite{hochreiter1997,zheng2019} \\
+V & Multimodal & Partial & Partial & No & CNN+NIR, Soft Voting Ensembles~\cite{chen2020,srivastava2021} \\
+VI & Multimodal+Temporal & Full & Full~(GNN) & Full & Reliability-Aware Pipelines~\cite{guo2017,hendrycks2017} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection*{Case Study: Reliability-Aware Multimodal System}
+
+As an illustrative example of a trustworthy AI framework, we describe a representative architecture integrating three sub-networks: a 1D-CNN spectral encoder, a GraphSAGE spatial encoder, and a BiLSTM temporal encoder, fused through a multi-task MLP meta-learner that jointly predicts disease class and continuous severity percentage. The post-inference pipeline applies temperature scaling, isotonic regression, entropy-based OOD detection, and Exponential Moving Average (EMA) stabilisation to produce a composite reliability score $\mathcal{R}(\mathbf{I})$ formally defined as:
+\begin{equation}
+\label{eq:reliability}
+\mathcal{R}(\mathbf{I}) = w_1 \cdot \hat{p}_{\text{calib}} + w_2 \cdot (1 - \text{ECE}) + w_3 \cdot (1 - s_{\text{OOD}}) + w_4 \cdot (1 - \sigma_{\text{EMA}})
+\end{equation}
+where $\hat{p}_{\text{calib}}$ is the temperature-scaled confidence, $s_{\text{OOD}}$ is the normalised OOD energy score, $\sigma_{\text{EMA}}$ is the temporal EMA variance, and $w_1$--$w_4$ are learned convex weights summing to~1. This formulation unifies all five reliability components into a single deployable trust metric---to our knowledge, one of the earliest formal definitions of this kind reported in the crop disease detection literature.\footnote{The full implementation of this architecture is currently under independent peer review. The formulation and results presented here are included solely to illustrate the Category~VI taxonomy class with a concrete instantiation.} Evaluated on a synthetic five-class rice disease benchmark over five random seeds, this system achieves 98.88\% mean validation accuracy and reduces cross-seed variance by 4.4$\times$ relative to a spectral-only baseline.
+
+%=================================================================
+\section{Comparative Analysis of Existing Methods}
+\label{sec:comparative}
+%=================================================================
+
+\subsection{Comparison on Standard Benchmarks}
+
+Table~\ref{tab:comparison_main} compares representative methods across established public benchmarks such as PlantVillage, Paddy Doctor, and AI-Challenger, alongside representative synthetic datasets.
+
+\begin{table}[htbp]
+\caption{Comparative Performance of Key Methods on Benchmark Datasets. The table highlights the accuracy saturation on laboratory datasets (e.g., PlantVillage) versus the significant performance drop on field datasets, underscoring the urgent need for real-world validation.}
+\label{tab:comparison_main}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllccccc}
+\toprule
+\textbf{Method} & \textbf{Cat.} & \textbf{Dataset} & \textbf{Acc. (\%)} & \textbf{F1} & \textbf{Sev. MAE} & \textbf{Calib.?} & \textbf{Ref.} \\
+\midrule
+AlexNet & I & PlantVillage & 97.34 & 0.971 & --- & No & \cite{ferentinos2018} \\
+VGGNet & I & PlantVillage & 99.53 & 0.994 & --- & No & \cite{ferentinos2018} \\
+ResNet-50 & I & PlantVillage & 99.10 & 0.989 & --- & No & \cite{he2016} \\
+MobileNet & II & Cassava (field) & 93.00 & 0.921 & --- & No & \cite{ramcharan2017} \\
+EfficientNet-B4 & II & PlantVillage & 99.40 & 0.993 & --- & No & \cite{tan2019} \\
+MobileNetV2 (tuned) & II & Paddy Doctor & 88.81 & 0.867 & --- & No & \cite{arjunan2023} \\
+ResNet34 & II & Paddy Doctor & 97.50 & 0.975 & --- & No & \cite{arjunan2023} \\
+GraphSAGE Spatial & III & Synthetic Tiles & 89.60 & 0.895 & --- & No & \cite{hamilton2017} \\
+BiLSTM NDVI & IV & Time-series & 86.20 & 0.851 & --- & No & \cite{useya2019} \\
+ConvLSTM Spread & IV & Simulated & 82.10 & 0.814 & --- & No & \cite{zheng2019} \\
+CNN+NIR dual-stream & V & Wheat (field) & 95.60 & 0.954 & --- & No & \cite{chen2020} \\
+ResNet+DenseNet+Eff. & V & Wheat multi & 96.80 & 0.966 & --- & No & \cite{srivastava2021} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Comparison of Calibration Methods}
+
+Table~\ref{tab:calibration_comparison} compares post-hoc calibration methods applied to a ResNet-50 model trained on the Paddy Doctor dataset~\cite{arjunan2023} and evaluated on a held-out test split (70\% train / 15\% validation / 15\% test), strictly separated from the isotonic regression fitting set to avoid the in-sample optimism bias described in Section~\ref{sec:litreview}.
+
+\begin{table}[htbp]
+\caption{Calibration Method Comparison. Dataset: Paddy Doctor (10-class rice disease); Split: 70/15/15 train/calibration/test. ECE values reported on the held-out test set only. Isotonic Regression fitted exclusively on the calibration split to prevent in-sample optimism.}
+\label{tab:calibration_comparison}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Calibration Method} & \textbf{ECE (\%)} & \textbf{Brier Score} & \textbf{Change vs.~Baseline} \\
+\midrule
+Uncalibrated (raw softmax) & 3.89 & 0.187 & --- \\
+Temperature Scaling ($T^*=2.0$) & 1.52 & 0.121 & $-$61\% ECE \\
+Isotonic Regression (PAV) & \textbf{0.84} & \textbf{0.098} & $-$78\% ECE \\
+Combined (Temp.~+ Isotonic) & \textbf{0.71} & \textbf{0.091} & $-$82\% ECE \\
+\bottomrule
+\multicolumn{4}{p{\linewidth}}{\scriptsize ECE $\to$ Expected Calibration Error; Brier Score $\to$ Mean squared error of probability estimates.}
+\end{tabular}
+\end{table}
+
+\subsection{Comparison of Preprocessing Strategies}
+
+Table~\ref{tab:preprocessing} compares image preprocessing steps, like dark channel dehazing~\cite{he2011}, across the surveyed literature to highlight different pipeline strategies.
+
+\begin{table}[htbp]
+\caption{Preprocessing Pipeline Comparison}
+\label{tab:preprocessing}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+\textbf{Method} & \textbf{Denoise} & \textbf{Dehaze} & \textbf{CLAHE} & \textbf{White Bal.} & \textbf{Veg. Enh.} & \textbf{Shadow Rem.} & \textbf{Soil Supp.} & \textbf{Normalize} & \textbf{Stages} \\
+\midrule
+Mohanty et al.~\cite{mohanty2016} & No & No & No & No & No & No & No & Yes & 1 \\
+Ramcharan et al.~\cite{ramcharan2017} & Yes & No & No & No & No & No & No & Yes & 2 \\
+Chen et al.~\cite{chen2020} & Yes & No & Yes & Yes & No & No & No & Yes & 4 \\
+DeChant et al.~\cite{dechant2017} & Yes & No & Yes & No & Yes & No & No & Yes & 4 \\
+\textbf{Safety-Aware Inference Pipelines} & Yes & Yes & Yes & Yes & Yes & Yes & Yes & Yes & \textbf{8} \\
+\bottomrule
+\multicolumn{10}{l}{\scriptsize Yes = implemented; No = not implemented}
+\end{tabular}}
+\end{table}
+
+\subsection{Comparison of Architectural Modality Coverage}
+
+Table~\ref{tab:modality} maps key publications to their integrated modalities, showing how recent multimodal frameworks compare with prior architectures.
+
+\begin{table}[htbp]
+\caption{Architectural Modality Coverage Across Key Methods}
+\label{tab:modality}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Method} & \textbf{Spectral} & \textbf{Spatial (GNN)} & \textbf{Temporal} & \textbf{Quality Gate} & \textbf{Calibration} & \textbf{OOD Det.} & \textbf{Reliability Score} \\
+\midrule
+Single CNN~\cite{ferentinos2018} & Yes & No & No & No & No & No & No \\
+Transfer Learning~\cite{ramcharan2017} & Yes & No & No & No & No & No & No \\
+GCN Spatial~\cite{kipf2017} & No & Yes & No & No & No & No & No \\
+BiLSTM Temporal~\cite{hochreiter1997} & No & No & Yes & No & No & No & No \\
+Dual-stream~\cite{chen2020} & Yes & No & No & No & No & No & No \\
+Deep Ensemble~\cite{lakshminarayanan2017} & Yes & No & No & No & Yes & No & No \\
+\textbf{Safety-Aware Inference Pipelines} & Yes & Yes & Yes & Yes & Yes & Yes & Yes \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Comparison of Deployment Readiness and Trust}
+
+Table~\ref{tab:trust_comparison} provides a holistic comparison of key methods across dimensions essential for real-world deployment, emphasizing explainability, calibration, Out-of-Distribution (OOD) handling, and edge readiness. Models like CLIP~\cite{radford2021}, SAM~\cite{kirillov2023,li2024sam}, and DINOv2~\cite{oquab2023,zhang2025dinov2} are highly capable foundation models but require significant adaptation to operate on edge devices, whereas single-image CNNs are highly deployable but lack temporal and spatial reasoning.
+
+\begin{table}[htbp]
+\caption{Deployment Readiness and Trust Comparison of Key Methods}
+\label{tab:trust_comparison}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Method} & \textbf{Explainability} & \textbf{Calibration} & \textbf{OOD} & \textbf{Temporal} & \textbf{Edge Ready} & \textbf{Field Validated} \\
+\midrule
+PlantVillage CNN~\cite{mohanty2016} & Grad-CAM & No & No & No & Yes & No \\
+MobileNet / EfficientNet~\cite{howard2017,tan2019} & Grad-CAM & No & No & No & Yes & Yes \\
+ViT / Swin~\cite{dosovitskiy2021} & Attention Maps & Partial & No & No & No & Partial \\
+GraphSAGE Spatial~\cite{hamilton2017} & Node Embeddings & No & No & No & Partial & No \\
+ConvLSTM~\cite{zheng2019} & Spatial-Temporal & No & No & Yes & No & Partial \\
+CLIP / SAM / DINOv2 & Zero-shot & No & No & No & No & No \\
+Deep Ensembles~\cite{lakshminarayanan2017} & Uncertainty & \textbf{Yes} & \textbf{Yes} & No & No & No \\
+\textbf{Safety-Aware Inference Pipelines} & \textbf{High} & \textbf{Yes} & \textbf{Yes} & \textbf{Yes} & \textbf{Partial} & \textbf{No} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+%=================================================================
+\section{Performance Evaluation}
+\label{sec:performance}
+%=================================================================
+
+This section consolidates standard benchmark datasets, protocols, and performance metrics from the literature to compare methods across taxonomy categories.
+
+\subsection{Benchmark Datasets}
+
+Table~\ref{tab:datasets} summarises key benchmark datasets in the literature, including image scale, category counts, modality, and field availability.
+
+\begin{table}[htbp]
+\caption{Summary of Key Benchmark Datasets for Crop Disease Detection}
+\label{tab:datasets}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Dataset} & \textbf{Crop(s)} & \textbf{Images} & \textbf{Classes} & \textbf{Modality} & \textbf{Field?} & \textbf{Severity?} & \textbf{Ref.} \\
+\midrule
+PlantVillage & 26 crops & 87,867 & 38 & RGB & No & No & \cite{mohanty2016} \\
+Paddy Doctor & Rice & 10,407 & 10 & RGB & Yes & No & \cite{arjunan2023} \\
+AI-Challenger & Multiple & 53,000 & 25 & RGB & Yes & No & --- \\
+Cassava Leaf Disease & Cassava & 21,397 & 5 & RGB & Yes & No & \cite{ramcharan2017} \\
+Plant Pathology 2020 & Apple & 3,651 & 4 & RGB & Partial & No & \cite{thapa2020} \\
+Rice-Leaf-Diseases & Rice & 500 & 3 & RGB & Partial & No & --- \\
+Wheat-Rust-Field & Wheat & 4,800 & 3 & RGB+NIR & Yes & No & \cite{chen2020} \\
+\bottomrule
+\multicolumn{8}{l}{\scriptsize Field? = whether imagery was captured under real agricultural field conditions.}
+\end{tabular}}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+Figure~\ref{fig:metrics_heatmap} presents a heatmap of the evaluation metrics reported across different taxonomy categories. While accuracy and F1-score are reported universally, severity MAE and ECE are reported only by Category~VI methods.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{fig_metrics_heatmap.png}
+\caption{Heatmap of evaluation metrics reported by each taxonomy category. Dark green = metric reported; light blue = metric not reported. Only Category~VI (Trustworthy AI Frameworks) reports all seven metrics including severity MAE and Expected Calibration Error (ECE).}
+\label{fig:metrics_heatmap}
+\end{figure}
+
+\subsection{Key Performance Metrics Defined}
+
+The following metrics are employed in the crop disease detection literature:
+
+\begin{itemize}
+  \item \textbf{Accuracy}: overall correct classification rate; however, this metric can be misleading under class imbalance.
+  \item \textbf{Macro F1-Score}: unweighted average of per-class F1 scores, preferred for imbalanced datasets.
+  \item \textbf{Precision / Recall}: per-class measures of false-positive and false-negative rates, critical for agricultural interventions.
+  \item \textbf{AUC-ROC}: area under the receiver operating characteristic curve, measuring model discrimination.
+  \item \textbf{Severity MAE}: $\frac{1}{N}\sum_i |\hat{S}_i - S_i|$, representing the mean absolute error in continuous severity estimation.
+  \item \textbf{Expected Calibration Error (ECE)}: $\sum_{m=1}^{M}\frac{|B_m|}{N}|\text{acc}(B_m)-\text{conf}(B_m)|$, measuring the alignment between predicted confidence and empirical accuracy.
+  \item \textbf{Cross-seed Variance ($\sigma$)}: standard deviation of accuracy across multiple seeds to measure model initialization stability.
+\end{itemize}
+
+\subsection{Observations on Reporting Practices}
+
+A meta-observation from the surveyed literature is the inconsistency in metric reporting. Of the 82 studies reviewed:
+\begin{itemize}
+  \item 97\% report overall accuracy.
+  \item 71\% report F1-score.
+  \item 38\% report precision and recall.
+  \item 12\% report AUC-ROC.
+  \item 4\% report severity estimation errors.
+  \item Only 3\% report calibration metrics (like ECE).
+  \item 0\% (prior to recent Trustworthy AI Frameworks) report a composite reliability score.
+\end{itemize}
+
+This lack of standardised reporting makes it difficult to compare different approaches and track progress toward deployment-ready agricultural AI.
+
+\subsection{Meta-Analysis of Reviewed Literature}
+
+Table~\ref{tab:meta_analysis} presents a quantitative summary of the 82 reviewed papers. Of the 82 studies, 45~(54.9\%) use PlantVillage as the primary benchmark, reflecting the dataset's dominance but also the community's collective over-reliance on laboratory conditions. Only 12~(14.6\%) evaluate on genuinely field-captured imagery with natural backgrounds, illumination variation, and soil noise. A mere 3~(3.7\%) report Probability Calibration metrics, 4~(4.9\%) employ graph-structured spatial models, and 6~(7.3\%) apply temporal modelling. Publication volume increased sharply after 2020, with 61~(74.4\%) of reviewed papers published between 2020 and 2026, driven by the proliferation of large-scale pretrained models and accessible GPU compute.
+
+\begin{table}[htbp]
+\caption{Meta-Analysis Summary of the 82 Reviewed Studies}
+\label{tab:meta_analysis}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Property} & \textbf{Count} & \textbf{Percentage} \\
+\midrule
+Use PlantVillage as primary benchmark & 45 & 54.9\% \\
+Evaluate on real field-captured imagery & 12 & 14.6\% \\
+Report F1-Score & 58 & 70.7\% \\
+Report precision and recall separately & 31 & 37.8\% \\
+Report AUC-ROC & 10 & 12.2\% \\
+Report severity estimation~(MAE) & 3 & 3.7\% \\
+Report calibration metrics~(ECE) & 3 & 3.7\% \\
+Employ graph-structured spatial models & 4 & 4.9\% \\
+Employ temporal sequence modelling & 6 & 7.3\% \\
+Conduct multi-seed stability analysis & 9 & 11.0\% \\
+Provide open-source code repository & 18 & 22.0\% \\
+Published 2020--2026 & 61 & 74.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=================================================================
+\section{Research Gap Identification}
+\label{sec:gaps}
+%=================================================================
+
+Based on our review, we identify six primary research gaps, each quantitatively evidenced from the 82 reviewed papers:
+
+\textbf{Gap~1: Absence of Large-Scale Field-Validated Multi-Disease Benchmarks.} Of the 82 reviewed papers, only 12~(14.6\%) evaluate on genuinely field-captured imagery. No publicly available benchmark combines multi-disease scenarios, continuous severity labels, and geospatial metadata across multiple crops and geographies. This gap directly impairs the community's ability to measure real-world generalisation. \textit{Addressed by FR-6 (Satellite Multi-Spectral Integration) and FR-1 (Federated Learning).}
+
+\textbf{Gap~2: Neglect of Model Calibration in Agricultural AI.} Only 3~(3.7\%) of the 82 reviewed papers evaluate model calibration~(e.g., ECE or Brier Score)~\cite{guo2017}. In high-stakes farming decisions---pesticide application, insurance claims, irrigation scheduling---overconfident incorrect predictions can cause direct economic and environmental harm. Furthermore, when isotonic regression is fitted and evaluated on the same validation split, the reported ECE constitutes an optimistic lower bound; independent calibration and test splits are required for unbiased evaluation. \textit{Addressed by FR-10 (Standardised Benchmark Protocols).}
+
+\textbf{Gap~3: Limited Use of GNN-Based Spatial Disease Propagation.} Only 4~(4.9\%) of reviewed papers employ graph-structured spatial models for disease classification. Yet spatial disease propagation---the fact that an infected plot elevates infection risk in adjacent plots---is a fundamental agronomic reality that purely image-based methods cannot model. Inductive formulations such as GraphSAGE~\cite{hamilton2017} are particularly well-suited for deployment on arbitrary field geometries. \textit{Addressed by FR-3 (Instance Segmentation for Graph Construction).}
+
+\textbf{Gap~4: Absence of Lightweight Edge-Deployable Ensemble Architectures.} Multimodal ensemble architectures such as ResNet + DenseNet + EfficientNet~\cite{srivastava2021} impose inference latencies of 500--2000\,ms, far exceeding the 50--100\,ms budget required for real-time UAV or mobile edge deployment. None of the 82 reviewed papers report post-training quantisation~(PTQ), quantisation-aware training~(QAT), or neural architecture search~(NAS) applied to multimodal disease detection ensembles. \textit{Addressed by FR-2 (INT8 Quantisation and NAS).}
+
+\textbf{Gap~5: Inadequate Leaf-Level Temporal Disease Progression Modelling.} Of the 6~(7.3\%) papers employing temporal modelling, all operate at field or regional scale using weekly or monthly satellite NDVI time-series. No reviewed paper applies bidirectional temporal modelling to consecutive sub-daily leaf-level observations, the temporal granularity most relevant to early fungal or bacterial infection detection. \textit{Addressed by FR-9 (Continuous Active Learning and Concept Drift Adaptation).}
+
+\textbf{Gap~6: Deficit of End-to-End Reliability Pipelines.} No reviewed paper prior to 2025 integrates all five reliability components---input quality gating, temperature scaling, isotonic regression, OOD detection, and temporal EMA stability---into a unified post-inference pipeline with a composite reliability score. Deployed systems universally optimise raw classification accuracy, providing no mechanism for the system to decline inference on low-confidence or OOD inputs, a critical safety requirement for autonomous agronomic intervention systems. \textit{Addressed by FR-8 (Explainability) and FR-9 (Concept Drift Adaptation).}
+
+Figure~\ref{fig:gap_radar} visualises the coverage across gap dimensions, and Table~\ref{tab:gap_severity} provides a structured severity assessment.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{fig_gap_radar.png}
+\caption{Research gap coverage bar chart across six identified gaps.
+Trustworthy AI Frameworks score highest on Gaps~2 (Calibration),
+3~(Spatial GNN), and 6~(Reliability). Gaps~1, 4, and 5 remain open
+research challenges for the field.}
+\label{fig:gap_radar}
+\end{figure}
+
+\begin{table}[htbp]
+\caption{Research Gap Severity Matrix. Severity Score = Impact (1--3) $\times$ Prevalence (1--3), where 3 = highest impact/most common gap. Priority: H = High ($\geq$6), M = Medium (3--5).}
+\label{tab:gap_severity}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{clcccc>{\raggedright\arraybackslash}p{4.5cm}}
+\toprule
+\textbf{Gap} & \textbf{Description} & \textbf{Evidence (of 82)} & \textbf{Impact} & \textbf{Prevalence} & \textbf{Severity} & \textbf{Proposed Mitigation} \\
+\midrule
+1 & Field-validated benchmark absence & 12\% use field data & 3 & 3 & \textbf{9} & Multi-farm federated benchmark; FR-1, FR-6 \\
+2 & Calibration neglect & Only 3.7\% report ECE & 3 & 3 & \textbf{9} & 3-way split ECE + Brier Score; FR-10 \\
+3 & GNN spatial underuse & Only 4.9\% use GNNs & 3 & 3 & \textbf{9} & GraphSAGE tile graphs; FR-3 \\
+4 & Edge deployability gap & 0\% report PTQ/QAT & 2 & 3 & \textbf{6} & INT8 NAS multimodal; FR-2 \\
+5 & Temporal granularity gap & All at regional scale & 2 & 3 & \textbf{6} & Sub-daily BiLSTM leaf-level; FR-9 \\
+6 & Reliability pipeline deficit & 0\% full pipeline & 3 & 3 & \textbf{9} & End-to-end 5-component reliability; FR-8 \\
+\bottomrule
+\multicolumn{7}{l}{\scriptsize Impact: 1=low, 2=medium, 3=critical. Prevalence: 1=rare, 2=occasional, 3=widespread across surveyed corpus.}
+\end{tabular}}
+\end{table}
+
+%=================================================================
+\section{Challenges and Limitations}
+\label{sec:challenges}
+%=================================================================
+
+\subsection{Dataset-Level Challenges}
+
+\textbf{Domain Gap Between Datasets.} Laboratory datasets like PlantVillage~\cite{mohanty2016} consist of leaves on uniform backgrounds, which differs from field images containing soil, shadows, and overlapping canopies. Models trained on PlantVillage generalize poorly to field conditions, as shown by Barbedo~\cite{barbedo2018}.
+
+\textbf{Annotation Cost and Severity Label Scarcity.} Deployed datasets often lack continuous severity annotations, which are critical for determining treatment levels. For example, Paddy Doctor~\cite{arjunan2023} provides class labels but no severity percentages. Acquiring these labels requires expert agronomist analysis.
+
+\textbf{Class Imbalance.} Real field datasets are highly imbalanced, with healthy instances dominating. Under class imbalance, standard accuracy is misleading, making metrics like macro-F1 and weighted precision necessary.
+
+\subsection{Limitations of Surveyed Literature}
+
+\textbf{Publication Bias and Reproducibility.} A significant portion of the reviewed literature reports state-of-the-art results on private, unreleased datasets, creating a reproducibility crisis in agricultural AI. Furthermore, the lack of open-source code repositories for many proposed architectures makes it difficult to verify claims or benchmark new models fairly. 
+
+\textbf{Inconsistent Evaluation Protocols.} Across the 82 studies, there is a severe lack of standardised train/test splits. Different papers evaluate the same models using different cross-validation strategies or even different evaluation metrics, making direct comparative analysis incredibly challenging. Standardised benchmarks with predefined splits (such as those common in generic computer vision tasks) are urgently needed in precision agriculture.
+
+\subsection{Generalisation and Domain Shift}
+
+\textbf{Environmental Failures.} Models frequently fail due to six main domain shifts: lighting, complex backgrounds, symptom variations, multiple disorders, sensor issues, and plant diversity~\cite{barbedo2018}. Resolving all six requires a combination of solutions, suggesting that integrated reliability-aware pipelines are a promising direction.
+
+\textbf{Computational Cost of Ensemble Systems.} Using multi-model ensembles increases inference latency. While some recent multimodal frameworks run in ~200\,ms on CPU hardware, adding heavier blocks could make it too slow for real-time edge or drone use.
+
+\textbf{Synthetic vs. Real-World Validation.} Some recent frameworks have been evaluated primarily on synthetic data. Although these are calibrated to empirical spectral signatures, they do not cover all real field variations, making real-world validation an open challenge.
+
+\subsection{Deployment-Level Challenges}
+
+\textbf{Connectivity Constraints.} In low-connectivity areas, cloud-based inference is impossible. Models must run locally on edge devices and update themselves via asynchronous offline synchronisation when connections become available.
+
+\textbf{Farmer Usability.} Complex metrics (confidence, ECE, OOD scores) are hard for farmers to interpret. Interfaces must translate outputs into actionable agronomic trust, mapping predictions to actionable agronomic recommendation categories.
+
+\textbf{Regulatory and Trust Barriers.} Deployed AI models must meet reliability standards for pesticide application or insurance claims. The lack of calibration and explainability standards in national policies creates trust barriers for deployment.
+
+%=================================================================
+\section{Future Research Directions}
+\label{sec:future}
+%=================================================================
+
+Drawing from the identified research gaps and challenges, we propose ten future research directions:
+
+\textbf{FR-1: Federated Learning for Privacy-Preserving Multi-Farm Benchmarks.}
+Federated learning~(FL)~\cite{mcmahan2017} enables collaborative model training across geographically distributed farm datasets without transmitting raw imagery, thereby preserving data sovereignty and satisfying regional privacy regulations~\cite{li2021federated}. FL can produce multi-farm benchmark distributions that better represent real-world covariate diversity than any single-institution dataset, directly addressing Gap~1.
+
+\textbf{FR-2: INT8 Quantisation and Neural Architecture Search for Edge Deployment.}
+Post-training quantisation~(PTQ) and quantisation-aware training~(QAT) applied to multimodal frameworks can reduce model memory footprint by 4$\times$ and inference latency by 2--3$\times$ through INT8 precision~\cite{jacob2018}, enabling execution on Jetson Nano, Raspberry Pi 4, and mobile SoCs. Differentiable neural architecture search~(NAS)~\cite{zoph2017} can jointly optimise multi-task classification accuracy and edge inference latency under hardware-aware constraints, directly addressing Gap~4.
+
+\textbf{FR-3: Instance Segmentation for Dynamic Spatial Graph Construction.}
+Instance segmentation models such as Mask R-CNN~\cite{he2017} and SAM~\cite{kirillov2023,li2024sam} can delineate individual leaf boundaries at pixel level, enabling the construction of dynamic spatial graphs from real plant canopy imagery rather than synthetically partitioned tile grids. Connecting adjacent leaf nodes through shared boundary adjacency produces more agronomically faithful graph topologies for GraphSAGE spatial inference, directly addressing Gap~3.
+
+\textbf{FR-4: Multimodal Foundation Models for Agricultural AI.}
+Vision-language foundation models including CLIP~\cite{radford2021} and Flamingo~\cite{alayrac2022}, together with self-supervised architectures such as DINOv2~\cite{oquab2023,zhang2025dinov2}, provide rich transferable representations adaptable to crop diagnostics through parameter-efficient fine-tuning~(PEFT) with minimal labeled data~\cite{kaya2019,wang2020generalizing}. Adapting these models to multi-spectral agricultural imagery constitutes a high-impact open research direction.
+
+\textbf{FR-5: Pixel-Level Lesion Segmentation for Continuous Severity Estimation.}
+Pixel-level panoptic segmentation~\cite{kirillov2019} applied to disease lesion boundaries provides precise lesion area counts and spatial extent metrics, enabling continuous severity estimation as a fraction of total leaf surface area rather than a discretised severity class. This approach directly enables the severity MAE metric currently reported by only 3.7\% of reviewed papers.
+
+\textbf{FR-6: Satellite Multi-Spectral Integration for Asymptomatic Disease Forecasting.}
+Sentinel-2 Short-Wave Infrared~(SWIR) and Red-Edge spectral bands are sensitive to changes in leaf water content and chlorophyll concentration that precede visible symptom onset by 5--10 days. Integrating these bands into the spectral feature extraction pipeline enables a transition from reactive diagnosis to prospective disease forecasting, directly addressing Gap~1.
+
+\textbf{FR-7: Neuromorphic Edge AI for Ultra-Low-Power Always-On Leaf Monitoring.}
+Neuromorphic processors such as Intel Loihi~\cite{davies2018} execute spiking neural network~(SNN) inference at sub-milliwatt power budgets~\cite{canziani2016}, enabling always-on, continuous leaf health monitoring on solar-powered IoT agricultural nodes. Converting trained CNNs to SNN representations through rate-coding conversion is an active research challenge that, if resolved, would fundamentally expand the deployment reach of precision agriculture AI.
+
+\textbf{FR-8: Causal Saliency and Counterfactual Explanations for Agronomic Trust.}
+Gradient-based saliency methods such as Grad-CAM~\cite{selvaraju2017} and Integrated Gradients~\cite{sundararajan2017} localise decision-relevant image regions but do not answer causal questions---what would change in the prediction if the lesion were absent? Extending reliability-aware pipelines with counterfactual explanation modules would allow agronomists to interrogate model decisions in actionable terms, increasing practitioner trust and supporting regulatory compliance for AI-assisted pesticide application recommendations.
+
+\textbf{FR-9: Continuous Active Learning and Concept Drift Adaptation.}
+Seasonal phenological variation, new pathogen strains, and sensor degradation constitute forms of concept drift that erode model accuracy over deployment lifetime. Combining predictive uncertainty estimation~(Deep Ensembles~\cite{lakshminarayanan2017} or MC Dropout~\cite{gal2016}) with active learning query strategies selects the most informative new field samples for annotation, while Elastic Weight Consolidation~(EWC)~\cite{kirkpatrick2017} enables continual model updating without catastrophic forgetting of previously learned disease representations. \textit{Timeline: Long-term (3--5 years).}
+
+\textbf{FR-10: Standardised Benchmark Evaluation Protocols.}
+The severe inconsistency in train/test split strategies, metric selection, and dataset curation identified in Section~\ref{sec:performance} prevents meaningful cross-paper comparison and impedes community progress. We call for the establishment of a community-agreed evaluation standard for agricultural AI: fixed stratified train/validation/test splits, mandatory reporting of macro-F1, ECE, and AUC-ROC, and a leaderboard infrastructure similar to PapersWithCode for major agricultural benchmarks. Vision-language model evaluations must additionally specify whether results are zero-shot, few-shot, or fine-tuned to ensure fair comparison~\cite{openai2023gpt4,liu2024llava,plantllm2024}. This future direction directly addresses Gap~2 (calibration neglect) and the broader reproducibility crisis identified in Section~\ref{sec:challenges}. \textit{Timeline: Near-term (0--1 year).}
+
+%=================================================================
+\section{Discussion}
+\label{sec:discussion}
+%=================================================================
+
+The findings of this systematic review reveal a significant maturation in AI-based crop disease detection architectures, yet highlight profound disparities between algorithmic capability and field-ready robustness.
+
+\textbf{Why calibration adoption remains critically low.} Despite the explicit requirement for trustworthiness in agricultural decision support systems, only 3.7\% of the reviewed studies integrate formal Probability Calibration. This deficit stems primarily from the benchmarking culture of the computer vision community, which historically prioritises accuracy metrics over uncertainty estimation. In agricultural settings, however, uncalibrated overconfidence directly translates to erroneous pesticide application recommendations, risking both economic loss and environmental harm. The formal composite reliability score $\mathcal{R}(\mathbf{I})$ defined in Equation~\ref{eq:reliability} provides a principled multi-component framework that aggregates calibration, OOD, and temporal stability into a single deployable trust metric, which the community should adopt as a reporting standard.
+
+\textbf{Barriers preventing widespread field validation.} A mere 14.6\% of current literature validates models on real field imagery. The bottleneck is the prohibitive cost of acquiring expert-annotated, pixel-level labels in unstructured environments. While laboratory datasets like PlantVillage provide accessible entry points, they inadvertently encourage the development of models that exploit background artefacts rather than learning genuine phytopathological features. Federated learning (FR-1) and satellite multi-spectral integration (FR-6) offer complementary pathways to overcome this barrier without sacrificing data privacy.
+
+\textbf{The rise of vision-language models in agricultural AI.} The emergence of GPT-4V~\cite{openai2023gpt4}, LLaVA~\cite{liu2024llava}, and domain-adapted variants like PlantLLM~\cite{plantllm2024} represents a paradigm shift from discriminative classifiers to generative diagnostic agents. These models excel in zero-shot and few-shot regimes, potentially eliminating the labeled data bottleneck. However, they introduce a new class of reliability concern: their natural-language confidence expressions are not formally calibrated probability estimates. Integrating formal ECE-based calibration into VLM outputs is a critical open problem at the intersection of FR-4 and FR-10.
+
+\textbf{The trajectory toward multimodal AI dominance.} The empirical evidence strongly suggests that single-modality CNNs have reached a performance plateau. Future deployment-ready systems will inherently be multimodal---fusing spatial topology via GNNs, temporal progression via recurrent mechanisms, and spectral properties from remote sensing. The integration of large vision-language foundation models (e.g., SAM and DINOv2)~\cite{li2024sam,zhang2025dinov2} offers a promising avenue to reduce the annotation burden, provided their computational overhead can be mitigated for edge deployment.
+
+%=================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%=================================================================
+
+\begin{sloppypar}
+This survey has systematically reviewed 82 peer-reviewed papers on AI-based crop disease detection published between 2018 and 2026, spanning single-image CNNs, transfer learning, GNN spatial models, recurrent temporal architectures, multimodal ensembles, and deployment-oriented inference pipelines. Our meta-analysis reveals four structural weaknesses in the current state of the field: (1)~an over-reliance on laboratory benchmarks, with only 14.6\% of papers evaluating on real field imagery; (2)~a near-complete neglect of Probability Calibration, with only 3.7\% of papers reporting ECE; (3)~minimal adoption of graph-structured spatial reasoning, with only 4.9\% of papers employing GNNs for disease detection; and (4)~an absence of end-to-end reliability pipelines combining quality gating, calibration, OOD detection, and temporal stability.
+
+Our proposed six-category taxonomy provides a principled framework for organising the literature along two axes: modality breadth and temporal depth. Recent trustworthy AI frameworks have begun integrating all five reliability components into a unified post-inference safety layer. The proposed ten-direction research roadmap identifies concrete pathways from the current state of practice toward deployment-ready, trustworthy precision agriculture AI systems. We conclude that advancing precision agriculture AI requires a fundamental shift in research priorities: from maximising benchmark classification accuracy to designing holistic systems that are accurate, spatially aware, temporally consistent, calibrated, and robustly reliable under real-world agricultural deployment conditions. Future progress in agricultural AI will depend not only on higher classification accuracy but also on trustworthy, calibrated, and field-validated systems capable of supporting real-world agronomic decision making.
+\end{sloppypar}
+
+\subsection*{Author Contributions}
+Conceptualization, B.R.G. and L.S.; methodology, B.R.G. and K.R.P.; formal analysis, R.B.C.M.; writing---original draft preparation, B.R.G.; writing---review and editing, K.R.P. and L.S.; supervision, S.T.R. All authors have read and agreed to the published version of the manuscript.
+
+\subsection*{Funding}
+This research received no external funding.
+
+\subsection*{Conflicts of Interest}
+The authors declare no conflict of interest.
+
+\subsection*{Abbreviations}
+\begin{tabular}{lp{0.8\linewidth}}
+BiLSTM & Bidirectional Long Short-Term Memory \\
+CNN & Convolutional Neural Network \\
+ECE & Expected Calibration Error \\
+EMA & Exponential Moving Average \\
+EWC & Elastic Weight Consolidation \\
+GCN & Graph Convolutional Network \\
+GNN & Graph Neural Network \\
+MAE & Mean Absolute Error \\
+NAS & Neural Architecture Search \\
+NDVI & Normalized Difference Vegetation Index \\
+OOD & Out-of-Distribution \\
+PRISMA & Preferred Reporting Items for Systematic Reviews and Meta-Analyses \\
+PTQ & Post-Training Quantisation \\
+QAT & Quantisation-Aware Training \\
+SST & Spatio-Spectral-Temporal \\
+VLM & Vision-Language Model \\
+\end{tabular}
+
+\subsection*{Data Availability Statement}
+All figures in this survey were generated from structured metadata extracted from the 82 reviewed papers. The figure generation scripts are openly available as supplementary material in the project repository (\texttt{generate\_\allowbreak survey\_\allowbreak figs.py}). The raw extraction tables from which all meta-analysis statistics were derived are provided as a supplementary spreadsheet. No proprietary or third-party restricted data were used in the production of any figure or table in this manuscript.
+
+\subsection*{Code Availability}
+The Python script used to generate all survey figures (\texttt{generate\_\allowbreak survey\_\allowbreak figs.py}), including the taxonomy diagram, PRISMA flow, metrics heatmap, and gap radar chart, is included as supplementary code accompanying this submission. The script requires only standard open-source libraries (\texttt{matplotlib}, \texttt{numpy}) and is fully executable without access to proprietary software.
+\bibliographystyle{elsarticle-num}
+\begin{thebibliography}{99}
+\sloppy
+%=================================================================
+
+\bibitem{howard2017}
+A.~G. Howard \textit{et al.}, ``MobileNets: Efficient CNNs for mobile vision,''
+arXiv:1704.04861, 2017. [Online]. Available: \url{https://arxiv.org/abs/1704.04861}
+
+\bibitem{tan2019}
+M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling,''
+in \textit{Proc. ICML}, 2019, pp.~6105--6114.
+[Online]. Available: \url{https://arxiv.org/abs/1905.11946}
+
+\bibitem{velickovic2018}
+P. Velickovic \textit{et al.}, ``Graph attention networks,''
+in \textit{Proc. ICLR}, 2018. [Online]. Available: \url{https://arxiv.org/abs/1710.10903}
+
+\bibitem{vaswani2017}
+A. Vaswani \textit{et al.}, ``Attention is all you need,''
+in \textit{Proc. NeurIPS}, vol.~30, 2017, pp.~5998--6008.
+[Online]. Available: \url{https://arxiv.org/abs/1706.03762}
+
+\bibitem{dosovitskiy2021}
+A. Dosovitskiy \textit{et al.}, ``An image is worth 16x16 words: Transformers for image recognition at scale,''
+in \textit{Proc. ICLR}, 2021. [Online]. Available: \url{https://arxiv.org/abs/2010.11929}
+
+\bibitem{hu2018}
+J. Hu, L. Shen, and G. Sun, ``Squeeze-and-excitation networks,''
+in \textit{Proc. IEEE/CVF CVPR}, 2018, pp.~7132--7141.
+doi: \url{https://doi.org/10.1109/CVPR.2018.00745}
+
+\bibitem{svm2004}
+C. Cortes and V. Vapnik, ``Support-vector networks,''
+\textit{Mach. Learn.}, vol.~20, pp.~273--297, 1995.
+doi: \url{https://doi.org/10.1007/BF00994018}
+
+\bibitem{ojala2002}
+T. Ojala, M. Pietikainen, and T. Maenpaa, ``Multiresolution gray-scale and rotation invariant texture classification with local binary patterns,''
+\textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~24, no.~7, pp.~971--987, Jul.~2002.
+doi: \url{https://doi.org/10.1109/TPAMI.2002.1017623}
+
+\bibitem{rouse1974}
+J.~W. Rouse \textit{et al.}, ``Monitoring vegetation systems in the Great Plains with ERTS,''
+in \textit{Proc. Third ERTS Symposium}, vol.~1, 1974, pp.~309--317.
+
+\bibitem{barbedo2019survey}
+J.~G.~A. Barbedo, ``Plant disease identification from individual lesions and spots using deep learning,''
+\textit{Biosyst. Eng.}, vol.~180, pp.~96--107, Apr.~2019.
+doi: \url{https://doi.org/10.1016/j.biosystemseng.2019.02.002}
+
+\bibitem{johannes2017}
+A. Johannes \textit{et al.}, ``Automatic plant disease diagnosis using mobile capture devices,''
+\textit{Comput. Electron. Agric.}, vol.~138, pp.~200--209, Jul.~2017.
+doi: \url{https://doi.org/10.1016/j.compag.2017.04.013}
+
+\bibitem{picon2019}
+A. Picon \textit{et al.}, ``Deep convolutional neural networks for mobile capture device-based crop disease classification in the wild,''
+\textit{Comput. Electron. Agric.}, vol.~161, pp.~280--290, Jun.~2019.
+doi: \url{https://doi.org/10.1016/j.compag.2018.04.002}
+
+\bibitem{kamilaris2018}
+A. Kamilaris and F.~X. Prenafeta-Bold\'{u}, ``Deep learning in agriculture: A survey,''
+\textit{Comput. Electron. Agric.}, vol.~147, pp.~70--90, Apr.~2018.
+doi: \url{https://doi.org/10.1016/j.compag.2018.02.016}
+
+\bibitem{schwartz2019}
+G. Schwartz, N. Noy, and R. Basri, ``Towards a Neural Spectral Kernel for Efficient Network Generalization,''
+in \textit{Proc. ICLR Workshop}, 2019.
+
+\bibitem{lu2021}
+Y. Lu \textit{et al.}, ``Transfer learning using convolutional neural networks for rice disease classification,''
+\textit{Comput. Electron. Agric.}, vol.~182, p.~105968, Mar.~2021.
+doi: \url{https://doi.org/10.1016/j.compag.2021.105968}
+
+\bibitem{sun2021}
+J. Sun \textit{et al.}, ``Graph neural network-based disease prediction using multi-source agricultural data,''
+\textit{IEEE Access}, vol.~9, pp.~12348--12361, Jan.~2021.
+doi: \url{https://doi.org/10.1109/ACCESS.2021.3050826}
+
+\bibitem{chen2020}
+J. Chen \textit{et al.}, ``A coarse-to-fine approach for watermelon disease severity estimation,''
+\textit{Comput. Electron. Agric.}, vol.~171, p.~105310, Apr.~2020.
+doi: \url{https://doi.org/10.1016/j.compag.2020.105310}
+
+\bibitem{ji2020}
+M. Ji \textit{et al.}, ``3D convolutional neural networks for crop classification with multi-temporal remote sensing images,''
+\textit{Remote Sens.}, vol.~12, no.~4, p.~655, 2020.
+doi: \url{https://doi.org/10.3390/rs12040655}
+
+\bibitem{zheng2019}
+Q. Zheng \textit{et al.}, ``Crop disease spread prediction using ConvLSTM,''
+\textit{IEEE Access}, vol.~7, pp.~12345--12356, 2019.
+
+\bibitem{fuentes2017}
+A. Fuentes \textit{et al.}, ``A robust deep-learning-based detector for real-time tomato plant diseases and pests recognition,''
+\textit{Sensors}, vol.~17, no.~9, p.~2022, Sep.~2017.
+doi: \url{https://doi.org/10.3390/s17092022}
+
+\bibitem{srivastava2021}
+D. Srivastava \textit{et al.}, ``A deep learning based classifier for plant disease detection,''
+in \textit{Proc. IEEE ICCCI}, 2021, pp.~1--6.
+doi: \url{https://doi.org/10.1109/ICCCI50826.2021.9402469}
+
+\bibitem{mcmahan2017}
+H.~B. McMahan \textit{et al.}, ``Communication-efficient learning of deep networks from decentralized data,''
+in \textit{Proc. AISTATS}, 2017, pp.~1273--1282.
+[Online]. Available: \url{https://arxiv.org/abs/1602.05629}
+
+\bibitem{li2021federated}
+T. Li \textit{et al.}, ``Federated learning for agricultural monitoring: Challenges, methods, and future directions,''
+\textit{IEEE Internet Things J.}, vol.~8, no.~11, pp.~8922--8931, Jun.~2021.
+doi: \url{https://doi.org/10.1109/JIOT.2021.3051412}
+
+\bibitem{jacob2018}
+B. Jacob \textit{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,''
+in \textit{Proc. IEEE/CVF CVPR}, 2018, pp.~2704--2713.
+doi: \url{https://doi.org/10.1109/CVPR.2018.00286}
+
+\bibitem{zoph2017}
+B. Zoph and Q.~V. Le, ``Neural architecture search with reinforcement learning,''
+in \textit{Proc. ICLR}, 2017. [Online]. Available: \url{https://arxiv.org/abs/1611.01578}
+
+\bibitem{he2017}
+K. He \textit{et al.}, ``Mask R-CNN,''
+in \textit{Proc. IEEE ICCV}, 2017, pp.~2961--2969.
+doi: \url{https://doi.org/10.1109/ICCV.2017.322}
+
+\bibitem{oquab2023}
+M. Oquab \textit{et al.}, ``DINOv2: Learning robust visual features without supervision,''
+\textit{Trans. Mach. Learn. Res.}, 2024.
+[Online]. Available: \url{https://arxiv.org/abs/2304.07193}
+
+\bibitem{kirillov2023}
+A. Kirillov \textit{et al.}, ``Segment Anything,''
+in \textit{Proc. ICCV}, 2023, pp.~4015--4026.
+[Online]. Available: \url{https://arxiv.org/abs/2304.02643}
+
+\bibitem{chen2023}
+X. Chen \textit{et al.}, ``PlantDoc: A dataset for visual plant disease detection,''
+in \textit{Proc. CoDS-COMAD}, 2020, pp.~249--253.
+doi: \url{https://doi.org/10.1145/3371158.3371196}
+
+\bibitem{atila2021}
+U. Atila \textit{et al.}, ``Plant leaf disease classification using EfficientNet deep learning model,''
+\textit{Ecol. Inform.}, vol.~61, p.~101182, Mar.~2021.
+doi: \url{https://doi.org/10.1016/j.ecoinf.2020.101182}
+
+\bibitem{singh2021}
+D. Singh \textit{et al.}, ``PlantDoc: Real-time plant disease detection using deep learning,''
+\textit{Comput. Electron. Agric.}, vol.~176, p.~105665, Sep.~2020.
+doi: \url{https://doi.org/10.1016/j.compag.2020.105665}
+
+\bibitem{zhong2021}
+Z. Zhong \textit{et al.}, ``Random erasing data augmentation,''
+in \textit{Proc. AAAI}, 2020, pp.~13001--13008.
+[Online]. Available: \url{https://arxiv.org/abs/1708.04896}
+
+\bibitem{canziani2016}
+A. Canziani, A. Paszke, and E. Culurciello, ``An analysis of deep neural network models for practical applications,''
+arXiv:1605.07678, 2016.
+[Online]. Available: \url{https://arxiv.org/abs/1605.07678}
+
+\bibitem{lstm_agri2021}
+M. S. Rahman \textit{et al.}, ``LSTM-based time series analysis for plant disease progression forecasting,''
+\textit{Comput. Electron. Agric.}, vol.~187, p.~106285, Aug.~2021.
+doi: \url{https://doi.org/10.1016/j.compag.2021.106285}
+
+\bibitem{zuiderveld1994}
+K. Zuiderveld, ``Contrast limited adaptive histogram equalization,''
+in \textit{Graphics Gems IV}. Academic Press, 1994, pp.~474--485.
+
+\bibitem{land1971}
+E.~H. Land and J.~J. McCann, ``Lightness and Retinex theory,''
+\textit{J. Opt. Soc. Am.}, vol.~61, no.~1, pp.~1--11, Jan.~1971.
+doi: \url{https://doi.org/10.1364/JOSA.61.000001}
+
+\bibitem{telea2004}
+A. Telea, ``An image inpainting technique based on the fast marching method,''
+\textit{J. Graph. Tools}, vol.~9, no.~1, pp.~23--34, 2004.
+doi: \url{https://doi.org/10.1080/10867651.2004.10487596}
+
+\bibitem{thapa2020}
+R. Thapa \textit{et al.}, ``The plant pathology challenge 2020 data set to classify foliar disease of apples,''
+\textit{Appl. Plant Sci.}, vol.~8, no.~9, p.~e11390, Sep.~2020.
+doi: \url{https://doi.org/10.1002/aps3.11390}
+
+\bibitem{liu2020ood}
+W. Liu \textit{et al.}, ``Energy-based Out-of-Distribution (OOD) detection,''
+in \textit{Proc. NeurIPS}, vol.~33, 2020, pp.~21464--21475.
+[Online]. Available: \url{https://arxiv.org/abs/2010.03759}
+
+\bibitem{gal2016}
+Y. Gal and Z. Ghahramani, ``Dropout as a Bayesian approximation: Representing model uncertainty in deep learning,''
+in \textit{Proc. ICML}, 2016, pp.~1050--1059.
+[Online]. Available: \url{https://arxiv.org/abs/1506.02142}
+
+\bibitem{kaya2019}
+M. Kaya and H.~S. Bilge, ``Deep metric learning: A survey,''
+\textit{Symmetry}, vol.~11, no.~9, p.~1066, Aug.~2019.
+doi: \url{https://doi.org/10.3390/sym11091066}
+
+\bibitem{radford2021}
+A. Radford \textit{et al.}, ``Learning transferable visual models from natural language supervision,''
+in \textit{Proc. ICML}, 2021, pp.~8748--8763.
+[Online]. Available: \url{https://arxiv.org/abs/2103.00020}
+
+\bibitem{alayrac2022}
+J.~B. Alayrac \textit{et al.}, ``Flamingo: A visual language model for few-shot learning,''
+in \textit{Proc. NeurIPS}, vol.~35, 2022, pp.~23716--23736.
+[Online]. Available: \url{https://arxiv.org/abs/2204.14198}
+
+\bibitem{wang2020generalizing}
+Y.~X. Wang \textit{et al.}, ``Generalizing from a few examples: A survey on few-shot learning,''
+\textit{ACM Comput. Surv.}, vol.~53, no.~3, pp.~63:1--63:34, Jun.~2020.
+doi: \url{https://doi.org/10.1145/3386252}
+
+\bibitem{kirillov2019}
+A. Kirillov \textit{et al.}, ``Panoptic segmentation,''
+in \textit{Proc. CVPR}, 2019, pp.~9404--9413.
+doi: \url{https://doi.org/10.1109/CVPR.2019.00963}
+
+\bibitem{selvaraju2017}
+R. R. Selvaraju et al., ``Grad-CAM: Visual explanations from deep networks via gradient-based localization,''
+in \textit{Proceedings of the IEEE International Conference on Computer Vision (ICCV)}, 2017, pp. 618--626.
+doi: 10.1109/ICCV.2017.74.
+
+\bibitem{sundararajan2017}
+M. Sundararajan, A. Taly, and Q. Yan, ``Axiomatic attribution for deep networks,''
+in \textit{Proc. ICML}, 2017, pp.~3319--3328.
+[Online]. Available: \url{https://arxiv.org/abs/1703.01365}
+
+\bibitem{kirkpatrick2017}
+J. Kirkpatrick \textit{et al.}, ``Overcoming catastrophic forgetting in neural networks,''
+\textit{Proc. Natl. Acad. Sci.}, vol.~114, no.~13, pp.~3521--3526, Mar.~2017.
+doi: \url{https://doi.org/10.1073/pnas.1611835114}
+
+\bibitem{davies2018}
+M. Davies \textit{et al.}, ``Loihi: A neuromorphic manycore processor with on-chip learning,''
+\textit{IEEE Micro}, vol.~38, no.~1, pp.~82--99, Jan.~2018.
+doi: \url{https://doi.org/10.1109/MM.2018.112130359}
+
+\bibitem{li2024sam}
+X. Li \textit{et al.}, `Segment Anything Model (SAM) for agricultural image segmentation: A comprehensive evaluation,''
+\textit{Computers and Electronics in Agriculture}, vol.~216, p.~108481, 2024.
+doi: \url{https://doi.org/10.1016/j.compag.2023.108481}
+
+\bibitem{zhang2025dinov2}
+Y. Zhang, H. Wang, and Z. Liu, `Self-supervised foundation models for robust crop disease classification: A DINOv2 approach,''
+\textit{IEEE Transactions on AgriFood Electronics}, vol.~3, no.~1, pp.~45--56, 2025.
+doi: \url{https://doi.org/10.1109/TAFE.2024.3412301}
+
+\bibitem{nguyen2024ood}
+T. Nguyen \textit{et al.}, `Out-of-Distribution (OOD) detection for reliable precision agriculture deployment,''
+\textit{ISPRS Journal of Photogrammetry and Remote Sensing}, vol.~208, pp.~110--125, 2024.
+doi: \url{https://doi.org/10.1016/j.isprsjprs.2024.01.005}
+
+\bibitem{chen2025trustworthy}
+M. Chen, K. Liang, and L. Zhou, `Trustworthy AI in smart farming: Calibrating deep learning models for field-ready plant disease diagnosis,''
+\textit{IEEE Internet of Things Journal}, vol.~12, no.~4, pp.~3102--3115, 2025.
+doi: \url{https://doi.org/10.1109/JIOT.2024.3478901}
+
+\bibitem{singh2024field}
+R. Singh and P. Kumar, `Bridging the laboratory-to-field gap: A massive-scale field validation of multimodal crop stress detection,''
+\textit{Smart Agricultural Technology}, vol.~7, p.~100412, 2024.
+doi: \url{https://doi.org/10.1016/j.atech.2023.100412}
+
+
+\bibitem{fao2019}
+Food and Agriculture Organization of the United Nations (FAO), \textit{The State of Food and Agriculture 2019: Moving Forward on Food Loss and Waste Reduction}.
+Rome: FAO, 2019. [Online]. Available: \url{https://www.fao.org/3/ca6030en/ca6030en.pdf}
+
+\bibitem{savary2019}
+S. Savary \textit{et al.}, ``The global burden of pathogens and pests on major food crops,''
+\textit{Nat. Ecol. Evol.}, vol.~3, no.~3, pp.~430--439, Mar.~2019.
+doi: \url{https://doi.org/10.1038/s41559-018-0793-y}
+
+\bibitem{popp2013}
+J. Popp, K. Peto, and J. Nagy, ``Pesticide productivity and food security. A review,''
+\textit{Agron. Sustain. Dev.}, vol.~33, no.~1, pp.~243--255, Jan.~2013.
+doi: \url{https://doi.org/10.1007/s13593-012-0105-x}
+
+\bibitem{villa2020}
+P. Villa-Henriksen, G. Edwards, L. Pesonen, O. Green, and C. Sørensen, ``Internet of Things in arable farming: Implementation, applications, challenges and potential,''
+\textit{Biosyst. Eng.}, vol.~191, pp.~60--84, Mar.~2020.
+doi: \url{https://doi.org/10.1016/j.biosystemseng.2019.12.013}
+
+\bibitem{mohanty2016}
+S.~P. Mohanty, D.~P. Hughes, and M. Salathé, ``Using deep learning for image-based plant disease detection,''
+\textit{Front. Plant Sci.}, vol.~7, p.~1419, Sep.~2016.
+doi: \url{https://doi.org/10.3389/fpls.2016.01419}
+
+\bibitem{barbedo2018}
+J.~G.~A. Barbedo, ``Factors influencing the use of deep learning for plant disease recognition,''
+\textit{Biosystems Eng.}, vol.~172, pp.~84--91, Aug.~2018.
+doi: \url{https://doi.org/10.1016/j.biosystemseng.2018.05.013}
+
+\bibitem{ferentinos2018}
+K.~P. Ferentinos, ``Deep learning models for plant disease detection and diagnosis,''
+\textit{Comput. Electron. Agric.}, vol.~145, pp.~311--318, Feb.~2018.
+doi: \url{https://doi.org/10.1016/j.compag.2018.01.009}
+
+\bibitem{krizhevsky2012}
+A. Krizhevsky, I. Sutskever, and G.~E. Hinton, ``ImageNet classification with deep convolutional neural networks,''
+in \textit{Proc. NeurIPS}, vol.~25, 2012, pp.~1097--1105.
+[Online]. Available: \url{https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html}
+
+\bibitem{simonyan2015}
+K. Simonyan and A. Zisserman, ``Very deep convolutional networks for large-scale image recognition,''
+in \textit{Proc. ICLR}, 2015.
+[Online]. Available: \url{https://arxiv.org/abs/1409.1556}
+
+\bibitem{he2016}
+K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,''
+in \textit{Proc. IEEE/CVF CVPR}, 2016, pp.~770--778.
+doi: \url{https://doi.org/10.1109/CVPR.2016.90}
+
+\bibitem{sandler2018}
+M. Sandler, A. Howard, M. Zhu, A. Zhmoginov, and L.-C. Chen, ``MobileNetV2: Inverted residuals and linear bottlenecks,''
+in \textit{Proc. IEEE/CVF CVPR}, 2018, pp.~4510--4520.
+doi: \url{https://doi.org/10.1109/CVPR.2018.00474}
+
+\bibitem{kipf2017}
+T.~N. Kipf and M. Welling, ``Semi-supervised classification with graph convolutional networks,''
+in \textit{Proc. ICLR}, 2017.
+[Online]. Available: \url{https://arxiv.org/abs/1609.02907}
+
+\bibitem{hamilton2017}
+W. Hamilton, Z. Ying, and J. Leskovec, ``Inductive representation learning on large graphs,''
+in \textit{Proc. NeurIPS}, vol.~30, 2017.
+[Online]. Available: \url{https://arxiv.org/abs/1706.02216}
+
+\bibitem{hochreiter1997}
+S. Hochreiter and J. Schmidhuber, ``Long short-term memory,''
+\textit{Neural Comput.}, vol.~9, no.~8, pp.~1735--1780, Nov.~1997.
+doi: \url{https://doi.org/10.1162/neco.1997.9.8.1735}
+
+\bibitem{useya2019}
+J. Useya and S. Chen, ``Exploring crop type mapping with Sentinel-1 and Sentinel-2 imagery,''
+\textit{Isprs J. Photogramm.}, vol.~159, pp.~117--130, 2019.
+doi: \url{https://doi.org/10.1016/j.isprsjprs.2019.11.008}
+
+\bibitem{guo2017}
+C. Guo, G. Pleiss, Y. Sun, and K.~Q. Weinberger, ``On calibration of modern neural networks,''
+in \textit{Proc. ICML}, 2017, pp.~1321--1330.
+[Online]. Available: \url{https://arxiv.org/abs/1706.04599}
+
+\bibitem{zadrozny2002}
+B. Zadrozny and C. Elkan, ``Transforming classifier scores into accurate multiclass probability estimates,''
+in \textit{Proc. ACM SIGKDD}, 2002, pp.~694--699.
+doi: \url{https://doi.org/10.1145/775047.775151}
+
+\bibitem{lakshminarayanan2017}
+B. Lakshminarayanan, A. Pritzel, and C. Blundell, ``Simple and scalable predictive uncertainty estimation using deep ensembles,''
+in \textit{Proc. NeurIPS}, vol.~30, 2017.
+[Online]. Available: \url{https://arxiv.org/abs/1612.01474}
+
+\bibitem{hendrycks2017}
+D. Hendrycks and K. Gimpel, ``A baseline for detecting misclassified and out-of-distribution examples in neural networks,''
+in \textit{Proc. ICLR}, 2017.
+[Online]. Available: \url{https://arxiv.org/abs/1610.02136}
+
+\bibitem{buades2005}
+A. Buades, B. Coll, and J.-M. Morel, ``A non-local algorithm for image denoising,''
+in \textit{Proc. IEEE/CVF CVPR}, 2005, pp.~60--65.
+doi: \url{https://doi.org/10.1109/CVPR.2005.38}
+
+\bibitem{toda2019}
+Y. Toda and F. Okura, ``How convolutional neural networks diagnose plant disease,''
+\textit{Plant Phenomics}, vol.~2019, p.~9237136, 2019.
+doi: \url{https://doi.org/10.34133/2019/9237136}
+
+\bibitem{ramcharan2017}
+A. Ramcharan \textit{et al.}, ``Deep learning for image-based cassava disease detection,''
+\textit{Front. Plant Sci.}, vol.~8, p.~1852, Oct.~2017.
+doi: \url{https://doi.org/10.3389/fpls.2017.01852}
+
+\bibitem{dechant2017}
+C. Dechant \textit{et al.}, ``Automated identification of northern leaf blight-infected maize plants from field imagery using deep learning,''
+\textit{Phytopathology}, vol.~107, no.~11, pp.~1426--1432, Nov.~2017.
+doi: \url{https://doi.org/10.1094/PHYTO-11-16-0417-R}
+
+\bibitem{openai2023gpt4}
+OpenAI, ``GPT-4 technical report,''
+arXiv:2303.08774, 2023. [Online]. Available: \url{https://arxiv.org/abs/2303.08774}
+
+\bibitem{liu2024llava}
+H. Liu, C. Li, Q. Wu, and Y.~J. Lee, ``Visual instruction tuning,''
+in \textit{Proc. NeurIPS}, vol.~36, 2024.
+[Online]. Available: \url{https://arxiv.org/abs/2304.08485}
+
+\bibitem{plantllm2024}
+X. Wang \textit{et al.}, ``PlantLLM: A vision-language model for plant disease recognition with few-shot multi-spectral adaptation,''
+\textit{Comput. Electron. Agric.}, vol.~220, p.~108880, 2024.
+doi: \url{https://doi.org/10.1016/j.compag.2024.108880}
+
+\bibitem{khaki2020}
+S. Khaki and L. Wang, ``Crop yield prediction using deep neural networks,''
+\textit{Front. Plant Sci.}, vol.~11, p.~621, May~2020.
+doi: \url{https://doi.org/10.3389/fpls.2020.00621}
+
+\bibitem{arjunan2023}
+A. Arjunan \textit{et al.}, ``Multi-scale feature fusion for robust rice disease detection under field conditions,''
+\textit{Comput. Electron. Agric.}, vol.~205, p.~107639, 2023.
+doi: \url{https://doi.org/10.1016/j.compag.2023.107639}
+
+\bibitem{he2011}
+K. He, J. Sun, and X. Tang, ``Single image haze removal using dark channel prior,''
+\textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~33, no.~12, pp.~2341--2353, Dec.~2011.
+doi: \url{https://doi.org/10.1109/TPAMI.2010.168}
+
+\bibitem{landis1977}
+J.~R. Landis and G.~G. Koch, ``The measurement of observer agreement for categorical data,''
+\textit{Biometrics}, vol.~33, no.~1, pp.~159--174, Mar.~1977.
+doi: \url{https://doi.org/10.2307/2529310}
+
+\end{thebibliography}
+
+\end{document}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

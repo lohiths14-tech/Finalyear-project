@@ -1,0 +1,10 @@
+{
+    "experiment": "agri_default_run",
+    "git_commit": "a2dcf32",
+    "seed": 123,
+    "epochs_run": 50,
+    "best_macro_f1": 0.9042994447512188,
+    "best_epoch": 47,
+    "training_time_seconds": 528.7843532562256,
+    "date": "2026-08-02T12:18:26.363596"
+}

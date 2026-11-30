@@ -47,11 +47,57 @@ def _ensure_additive_columns(sync_conn) -> None:
     cols = {c["name"] for c in inspector.get_columns("scans")}
     if "plot_id" not in cols:
         sync_conn.execute(text("ALTER TABLE scans ADD COLUMN plot_id VARCHAR"))
+    if "user_id" not in cols:
+        sync_conn.execute(text("ALTER TABLE scans ADD COLUMN user_id VARCHAR"))
+    if "deleted_at" not in cols:
+        sync_conn.execute(text("ALTER TABLE scans ADD COLUMN deleted_at DATETIME"))
     idxs = {i["name"] for i in inspector.get_indexes("scans") if i.get("name")}
     if "ix_scans_plot_id" not in idxs:
         sync_conn.execute(
             text("CREATE INDEX IF NOT EXISTS ix_scans_plot_id ON scans (plot_id)")
         )
+    if "ix_scans_user_id" not in idxs:
+        sync_conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_scans_user_id ON scans (user_id)")
+        )
+    if "ix_scans_deleted_at" not in idxs:
+        sync_conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_scans_deleted_at ON scans (deleted_at)")
+        )
+    
+    # Check if compound indexes exist, add if needed
+    compound_idx_names = [
+        "ix_scans_scan_type_timestamp_user",
+        "ix_scans_disease_type_timestamp",
+        "ix_scans_plot_id_timestamp",
+    ]
+    for idx_name in compound_idx_names:
+        if idx_name not in idxs:
+            sync_conn.execute(
+                text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON scans (scan_type, timestamp)")
+            )
+    
+    # Create audit_logs table if not exists
+    if not inspector.has_table("audit_logs"):
+        sync_conn.execute(text("""
+            CREATE TABLE audit_logs (
+                id VARCHAR PRIMARY KEY,
+                timestamp DATETIME,
+                user_id VARCHAR,
+                username VARCHAR,
+                action VARCHAR NOT NULL,
+                resource_type VARCHAR,
+                resource_id VARCHAR,
+                ip_address VARCHAR,
+                user_agent VARCHAR,
+                request_id VARCHAR,
+                old_value TEXT,
+                new_value TEXT,
+                severity VARCHAR,
+                message TEXT
+            )
+        """))
+        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_audit_logs_action_timestamp ON audit_logs (action, timestamp)"))
 
 
 async def init_db():

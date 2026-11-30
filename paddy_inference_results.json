@@ -1,0 +1,62 @@
+{
+    "DSC_0058.JPG": {
+        "disease_type": "Healthy",
+        "severity": 58.35,
+        "confidence": 47.98,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0059.JPG": {
+        "disease_type": "Rice Blast",
+        "severity": 69.84,
+        "confidence": 58.27,
+        "treatment": "Rice Blast detected with 100.0% field infected. High spread risk. Recommendation: Monitor closely. Next inspection in 4 days."
+    },
+    "DSC_0060.JPG": {
+        "disease_type": "Healthy",
+        "severity": 60.37,
+        "confidence": 45.9,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0061.JPG": {
+        "disease_type": "Healthy",
+        "severity": 61.46,
+        "confidence": 68.14,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0062.JPG": {
+        "disease_type": "Unknown",
+        "severity": 58.73,
+        "confidence": 39.24,
+        "treatment": "Uncertain prediction. Please retake image."
+    },
+    "DSC_0064.JPG": {
+        "disease_type": "Healthy",
+        "severity": 50.85,
+        "confidence": 73.25,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0065.JPG": {
+        "disease_type": "Healthy",
+        "severity": 61.22,
+        "confidence": 84.11,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0066.JPG": {
+        "disease_type": "Healthy",
+        "severity": 61.89,
+        "confidence": 60.46,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0067.JPG": {
+        "disease_type": "Healthy",
+        "severity": 61.29,
+        "confidence": 64.76,
+        "treatment": "Monitor closely."
+    },
+    "DSC_0068.JPG": {
+        "disease_type": "Healthy",
+        "severity": 56.97,
+        "confidence": 60.84,
+        "treatment": "Monitor closely."
+    }
+}

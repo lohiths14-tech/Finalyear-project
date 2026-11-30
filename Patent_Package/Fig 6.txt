@@ -1,0 +1,49 @@
+@startuml
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+
+package "Agronomic Prescription & Knapsack Sprayer Dosage Calculation Engine (600)" {
+    MODULE "Calibrated Diagnostic Ingestion Unit (601)" as CDI {
+        :Ingest certified disease class and severity percentage;
+        :Verify crop stage and canopy area parameters;
+    }
+
+    MODULE "Agronomic Statutory Protocol & Chemical Engine (602)" as APE {
+        :Query authorized agrochemical active ingredients;
+        :Validate label recommendations and pre-harvest intervals;
+    }
+
+    MODULE "Knapsack Sprayer Tank Dosage Calculator (603)" as KDC {
+        :Calculate chemical dosage per 16-liter knapsack tank;
+        :Calculate water volume and spray tanks per acre;
+        :Formulate precision tank-mix dilution instructions;
+    }
+
+    MODULE "FRAC Anti-Resistance Chemical Rotation Manager (604)" as FRM {
+        :Track Fungicide Resistance Action Committee (FRAC) codes;
+        :Enforce mode-of-action chemical rotation schedule;
+        :Prevent pathogen resistance buildup;
+    }
+
+    MODULE "Multilingual Synthetic Voice Advisory Unit (605)" as MVA {
+        :Generate phonetic vernacular speech synthesis;
+        :Deliver audio guidance in Kannada, Hindi, Telugu, and English;
+    }
+
+    MODULE "Agricultural Extension & IoT Cloud Gateway (606)" as ECG {
+        :Interface with state agricultural databases;
+        :Synchronize with farm sensor networks and Krishi Vigyan Kendras;
+    }
+
+    CDI -down-> APE : certified diagnosis
+    APE -down-> KDC : approved active chemical
+    KDC -right-> FRM : dosage & spray schedule
+    FRM -down-> MVA : action plan & rotation advisory
+    MVA -down-> ECG : synthesized multilingual guidance
+}
+@enduml

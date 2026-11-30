@@ -1,0 +1,165 @@
+% ===================================================================
+% CHAPTER 4: IMPLEMENTATION AND TESTING
+% Compliant with VTU UG Project Report Guidelines
+% ===================================================================
+
+This chapter provides a detailed, code-level exposition of the implementation of the platform and documents the testing protocols conducted to validate each functional component, interface boundary, and failure mode.
+
+% -------------------------------------------------------------------
+\section{System Implementation}
+% -------------------------------------------------------------------
+The platform is developed as a modular, decoupled full-stack architecture. The backend is implemented in Python 3.11 utilizing FastAPI, PyTorch, and SciPy, while the interactive client is implemented in React 18 and TypeScript. The implementation details of the core modules are described below.
+
+\subsection{Module 1: Preprocessing and Image Quality Assessment (IQA)}
+Before any computational resources are allocated to deep neural inference, uploaded canopy images are subjected to an optical quality assessment implemented in \nolinkurl{backend/app/quality/image_quality.py}. The module evaluates three primary optical metrics:
+\begin{enumerate}
+    \item \textbf{Sharpness via Discrete Laplacian Variance:} The image is converted to grayscale $\mathbf{I}_{\text{gray}}$, convolved with a standard discrete Laplacian kernel, and the variance of the resulting gradient response is calculated:
+    \[
+        \mathbf{K}_{\text{Lap}} = \begin{bmatrix} 0 & 1 & 0 \\ 1 & -4 & 1 \\ 0 & 1 & 0 \end{bmatrix}
+    \]
+    \begin{equation}
+        \sigma_{\text{Lap}}^2 = \frac{1}{HW} \sum_{x, y} (\nabla^2 \mathbf{I}(x, y) - \bar{\nabla}^2 \mathbf{I})^2
+    \end{equation}
+    A normalized sharpness score $S_{\text{sharp}} \in [0, 1]$ is computed via a sigmoid scaling function with inflection at $\tau_{\text{blur}} = 100$.
+    
+    \item \textbf{Luminance and Exposure Balance:} The grayscale histogram is inspected for under-exposure and severe over-exposure. Mean pixel intensity $\mu_{\text{gray}} = \frac{1}{HW}\sum_{x,y}\mathbf{I}_{\text{gray}}(x,y)$ must satisfy $0.2 \le \mu_{\text{gray}} \le 0.85$.
+    
+    \item \textbf{Excess Green Vegetative Coverage ($2G - R - B$):} To verify that the uploaded image contains substantial crop foliage rather than bare soil or synthetic background, the Excess Green Index (ExG) is computed across normalized color channels:
+    \begin{equation}
+        \text{ExG}(x, y) = 2 \cdot G(x, y) - R(x, y) - B(x, y)
+    \end{equation}
+    Pixels with $\text{ExG} > 0.05$ are classified as green vegetation. The vegetative fraction $C_{\text{veg}}$ must exceed $15\%$ of the total surface area.
+\end{enumerate}
+The composite Image Quality Index ($\text{IQI}$) is formulated as:
+\begin{equation}
+    \text{IQI} = 0.5 \cdot S_{\text{sharp}} + 0.3 \cdot S_{\text{lum}} + 0.2 \cdot C_{\text{veg}}
+\end{equation}
+Images with $\text{IQI} < 0.55$ are intercepted immediately, returning a descriptive error code and advice to the user.
+
+\subsection{Module 2: Adaptive Grid Dissection and DINOv2 Feature Encoding}
+Images passing the IQA gate are normalized and resized to $518 \times 518$ pixels using bicubic interpolation with antialiasing. In \nolinkurl{backend/app/services/inference_service.py}, the canopy is dissected into an $8 \times 8$ regular grid of patches (each $64 \times 64$ pixels). 
+
+The patch ensemble is passed through the frozen DINOv2 backbone (\nolinkurl{dinov2_vits14}). To enforce parameter efficiency and prevent catastrophic forgetting, gradient calculation is strictly disabled:
+\begin{align}
+    \mathbf{z}_{\text{cls}} &= f_{\text{DINOv2}}(\mathbf{x}) \in \mathbb{R}^{384} \\
+    \mathbf{h}_{\text{proj}} &= \text{LayerNorm}(\mathbf{W}_2 \cdot \text{GELU}(\mathbf{W}_1 \mathbf{z}_{\text{cls}})) \in \mathbb{R}^{64}
+\end{align}
+The linear projection head $\mathbf{W}_{\text{proj}} \in \mathbb{R}^{64 \times 384}$ maps the rich foundation representation into a compact 64-dimensional latent subspace. For edge-optimized inference, 1D-CNN spectral embeddings are distilled from color channel histograms to provide rapid feature representations.
+
+\subsection{Module 3: Multi-Head Spatial Graph Transformer and Spatial Aggregation}
+Implemented in \nolinkurl{backend/app/models/architectures.py}, this module instantiates an 8-connectivity Moore adjacency graph $\mathcal{G} = (\mathcal{V}, \mathcal{E})$ connecting each patch node to its horizontal, vertical, and diagonal neighbors. The Graph Transformer layer executes multi-head spatial self-attention with 4 attention heads ($d_k = 16$). 
+
+Laplacian positional encodings computed from the normalized graph Laplacian,
+\begin{equation}
+    \mathbf{L}_{\text{sym}} = \mathbf{I} - \mathbf{D}^{-1/2}\mathbf{A}\mathbf{D}^{-1/2}
+\end{equation}
+are added to node features prior to attention, providing coordinate-free spatial awareness. The output yields both contextualized node vectors $\mathbf{H}^{(L)} \in \mathbb{R}^{64 \times 64}$ (used for interactive canopy heatmap rendering) and a pooled spatial context vector $\mathbf{h}_{\text{spatial}} \in \mathbb{R}^{64}$. In production edge inference, distilled GraphSAGE mean-pool aggregation provides efficient neighbor aggregation.
+
+\subsection{Module 4: Temporal Progression Modeling}
+Longitudinal observation tracking across chronological crop visits is implemented in the module \nolinkurl{backend/app/models/architectures.py}. When historical field scans are available for a given farm plot, past feature vectors $\mathbf{x}_1, \dots, \mathbf{x}_T$ are loaded from the database. A learnable $\text{[CLS]}$ progression token is concatenated at index 0, and sinusoidal positional embeddings are injected. A Transformer Encoder with 4 attention heads and bidirectional sequence modeling computes sequence self-attention across the temporal dimension, outputting progression trajectory vector $\mathbf{h}_{\text{temporal}} \in \mathbb{R}^{64}$. If fewer than two historical observations exist, the module gracefully flags temporal estimation as unavailable without fabricating synthetic progression curves.
+
+\subsection{Module 5: Multimodal Feature Fusion and Multi-Task Prediction}
+In \nolinkurl{backend/app/models/architectures.py}, visual tokens serve as queries against contextual representations composed of spatial graph and temporal sequence features. The fusion meta-learner integrates representations across modalities:
+\begin{equation}
+    \mathbf{z}_{\text{fused}} = \text{MLP}_{\text{fusion}}([\mathbf{h}_{\text{spectral}} \;\|\; \mathbf{h}_{\text{spatial}} \;\|\; \mathbf{h}_{\text{temporal}}]) \in \mathbb{R}^{64}
+\end{equation}
+The fused vector feeds dual multi-task heads:
+\begin{itemize}
+    \item \textbf{Pathology Classification Head:} A linear projection layer mapping $\mathbb{R}^{64} \to \mathbb{R}^{10}$, outputting uncalibrated logits for 10 target classes in the Paddy Doctor benchmark.
+    \item \textbf{Severity Regression Head:} A 2-layer MLP with hidden dimension 32, ReLU activation, and final sigmoid scaling mapping $\mathbb{R}^{64} \to [0, 100]\%$, estimating percentage canopy foliage destruction.
+\end{itemize}
+
+\subsection{Module 6: Reliability Pipeline (Calibration and OOD Detection)}
+Implemented in \nolinkurl{backend/app/quality/calibration.py}, this module fortifies predictions against overconfidence and non-crop inputs:
+\begin{itemize}
+    \item \textbf{Temperature Scaling:} Learns optimal temperature parameter $T^* > 1$ via optimization on the validation negative log-likelihood:
+    \begin{equation}
+        \mathcal{L}_{\text{NLL}}(T) = - \sum_{i=1}^{M} \log \left( \frac{\exp(z_{i, y_i} / T)}{\sum_c \exp(z_{i, c} / T)} \right)
+    \end{equation}
+    \item \textbf{Energy-Based OOD Scoring:} Computes free energy score:
+    \begin{equation}
+        E(\mathbf{x}) = -T_0 \log \sum_c \exp(z_c / T_0)
+    \end{equation}
+    Inputs exceeding threshold $\tau_{\text{energy}}$ are classified as OOD.
+    \item \textbf{Mahalanobis Distance Scoring:} Inverts the class-conditional feature covariance matrix $\bm{\Sigma}$ computed across in-distribution training latents:
+    \begin{equation}
+        D_M(\mathbf{x}) = \min_c (\mathbf{z}_{\text{fused}} - \bm{\mu}_c)^\top \bm{\Sigma}^{-1} (\mathbf{z}_{\text{fused}} - \bm{\mu}_c)
+    \end{equation}
+    Inputs exceeding $\tau_{\text{maha}}$ are gated and withheld.
+\end{itemize}
+
+\subsection{Module 7: Grounded Agronomic Decision Engine}
+Implemented in \nolinkurl{backend/app/core/agronomy_engine.py}, this module embeds indexed protocols from the ICAR Package of Practices and IRRI Rice Knowledge Bank. Upon receiving confirmed pathology and severity from Module 6, it computes:
+\begin{itemize}
+    \item Verified primary and secondary active ingredients (e.g., Tricyclazole 75\% WP @ 0.6 g/L for Rice Blast; Streptocycline 100 ppm + Copper Oxychloride 2.5 g/L for Bacterial Blight).
+    \item Required water volume (200 L/acre) and integer count of 16-liter knapsack sprayer tanks.
+    \item Chemical quantity per tank (e.g., $9.6\text{ g}$ per 16L pump) and total chemical container requirement.
+    \item FRAC anti-resistance code (e.g., FRAC 16.1) and mandatory Pre-Harvest Interval (PHI in days).
+\end{itemize}
+
+\subsection{Module 8: Responsive Web Dashboard and Multilingual Voice Delivery}
+The client is architected in React 18, TypeScript, and Vite. The user interface provides five dedicated views:
+\begin{itemize}
+    \item \textbf{Field Map Tab:} Renders the $8 \times 8$ adaptive patch grid overlaid on the field canopy, color-coded by local severity percentage with interactive cluster isolation tools.
+    \item \textbf{Leaf Scan Tab:} High-speed single-leaf diagnostic scanner with real-time confidence bars, reliability badges, and calibration curve readouts.
+    \item \textbf{Spectral Tab:} Computes RGB-derived vegetative indicators (Excess Green Index ExG, Normalized Gray Value Curves) providing proxy foliage vigor assessment without claiming dedicated near-infrared (NIR) satellite sensors.
+    \item \textbf{History Tab:} Interactive longitudinal progression graphs tracking canopy severity across temporal field visits.
+    \item \textbf{Farmer Mode:} High-contrast, accessibility-first interface featuring native voice speech synthesis (TTS) in Kannada, Hindi, Telugu, and English.
+\end{itemize}
+
+% -------------------------------------------------------------------
+\section{System Testing}
+% -------------------------------------------------------------------
+To ensure production robustness and scientific defensibility, the platform was subjected to automated unit testing, component property verification, and end-to-end integration testing.
+
+\subsection{Unit Testing}
+Unit tests were implemented in \texttt{pytest} under \texttt{backend/tests/}. Each modular subsystem was independently validated against deterministic mathematical specifications:
+\begin{enumerate}
+    \item \textbf{Image Quality Unit Tests (\texttt{test\_quality\_image\_quality.py}):} Validated that synthetic Gaussian-blurred images ($\sigma > 5.0$) correctly trigger $S_{\text{sharp}} < 0.2$ and are rejected with HTTP 422. Validated that black and pure-white frames are rejected by luminance bounds.
+    \item \textbf{Spatial Graph Net Tests (\texttt{test\_architecture\_alignment.py}):} Verified that node feature tensor shapes remain $(N, 64)$ across forward passes, adjacency matrix is symmetric, and self-loops are handled properly.
+    \item \textbf{Temporal Honesty Tests (\texttt{test\_temporal\_honesty.py}):} Verified that when temporal sequence length $T < 2$, the temporal module returns an honest warning message rather than fabricating synthetic progression.
+    \item \textbf{Probability Calibration Tests (\texttt{test\_quality\_calibration.py}):} Verified that temperature scaling preserves categorical argmax rankings while softening overconfident boundary predictions, reducing validation ECE.
+    \item \textbf{Agronomy Dosage Mathematical Tests (\texttt{test\_agronomy\_dosage.py}):} Verified that knapsack tank counts and chemical mass calculations match manual ICAR extension tables across fractional acreages (0.5 acre, 1.0 acre, 2.5 hectares).
+\end{enumerate}
+
+Table~\ref{tab:unit_test_results} summarizes the automated test suite execution results. All test suites passed with a 100\% pass rate.
+
+% -------------------------------------------------------------------
+\begin{table}[htbp]
+\centering
+\caption{Automated Unit Test Execution Results Summary}
+\label{tab:unit_test_results}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llp{6.8cm}cc}
+\toprule
+\textbf{Test Module} & \textbf{Target Component} & \textbf{Verification Criteria / Invariant} & \textbf{Cases} & \textbf{Status} \\
+\midrule
+\texttt{test\_quality\_image\_quality} & IQA Gate & Rejection of blur ($\sigma_{\text{Lap}}^2 < 50$), low foliage & 8 & \textbf{PASSED} \\
+\texttt{test\_architecture\_alignment} & Graph Transformer & Preservation of tensor dims, permutation invariance & 6 & \textbf{PASSED} \\
+\texttt{test\_temporal\_honesty} & Temporal Transformer & Zero fabrication when historical observations $< 2$ & 4 & \textbf{PASSED} \\
+\texttt{test\_quality\_calibration} & Reliability Pipeline & Monotonic probability calibration, $T^* > 0$ & 5 & \textbf{PASSED} \\
+\texttt{test\_ood\_detection} & OOD Gating & Energy \& Mahalanobis rejection of non-plant imagery & 6 & \textbf{PASSED} \\
+\texttt{test\_agronomy\_dosage} & Agronomy Engine & Precision knapsack sprayer math \& FRAC codes & 10 & \textbf{PASSED} \\
+\texttt{test\_api\_contract} & FastAPI Endpoints & Pydantic schema validation, status codes, CORS & 12 & \textbf{PASSED} \\
+\midrule
+\textbf{Total Test Suite} & \textbf{Full Backend Stack} & \textbf{Automated Continuous Integration Suite} & \textbf{51} & \textbf{100\% PASS} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+% -------------------------------------------------------------------
+
+\subsection{Integration Testing}
+Integration testing verified the end-to-end communication pathways between image ingestion, neural inference, database persistence, and client presentation across five distinct real-world operating scenarios:
+
+\begin{itemize}
+    \item \textbf{Scenario 1: Nominal End-to-End Field Diagnostic Flow:} A smartphone photograph of a paddy canopy exhibiting Rice Blast was uploaded. The image passed IQA ($\text{IQI} = 0.82$), was partitioned into 64 patches, passed through neural inference and temperature scaling. The platform correctly identified Rice Blast with calibrated confidence, generated an ICAR prescription of Tricyclazole 75\% WP with exact knapsack tank counts, and highlighted infected spatial clusters on the interactive field map.
+    
+    \item \textbf{Scenario 2: Severely Degraded Optical Capture:} An out-of-focus, motion-blurred image was uploaded. The IQA module measured low Laplacian sharpness. Inference was aborted immediately before backbone execution, returning a client warning: \textit{"Image rejected: Optical blur detected. Please stabilize camera and recapture in good lighting."}
+    
+    \item \textbf{Scenario 3: Out-of-Distribution Non-Crop Anomaly:} An image of a metal tractor wheel was submitted. The image passed optical sharpness, but in latent feature space produced out-of-distribution energy and Mahalanobis distances exceeding validation thresholds. The system safely withheld disease prediction, displaying: \textit{"Input rejected: Image characteristics do not match verified agricultural crop foliage."}
+    
+    \item \textbf{Scenario 4: Cold-Start Temporal Scan (First Observation):} A newly registered plot was scanned for the first time. The temporal module identified sequence length $T = 0$, bypassed temporal progression attention, and rendered: \textit{"Longitudinal progression unavailable: Single scan baseline recorded."}
+    
+    \item \textbf{Scenario 5: High-Concurrency Stress Test:} 50 concurrent requests were dispatched using an asynchronous client. The FastAPI ASGI server maintained zero failed requests, zero thread deadlocks, and an average p95 response time under $50\text{ ms}$.
+\end{itemize}

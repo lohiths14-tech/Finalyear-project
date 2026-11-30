@@ -1,0 +1,83 @@
+\section{Web Dashboard and System Visualization}
+\label{sec:dashboard}
+
+\subsection{Frontend Architecture and Full-Stack Integration}
+The operational validation surface of AgriPulse 2.0 is realized as a high-performance web dashboard engineered in React 18, TypeScript, and Vite. The user interface communicates with the FastAPI high-throughput backend via typed asynchronous REST endpoints and WebSocket channels. The system architecture enforces a strict separation of concerns between raw tensor computation, statistical uncertainty post-processing, and interactive client-side rendering.
+
+The dashboard integrates six primary operational modules, each tailored to specific roles within agricultural workflows:
+\begin{enumerate}
+    \item \textbf{Spatial Field Canopy Map (Primary Mode):} Interactive field-scale disease intelligence for agronomists, drone operators, and farm managers.
+    \item \textbf{Leaf Diagnostic Scanner (Secondary Mode):} Micro-level foliar diagnostic interface with 8-stage image enhancement and localized severity scoring.
+    \item \textbf{Overview and Deep Health Telemetry:} Central telemetry command console displaying neural network status, active weights, and real-time inference latency.
+    \item \textbf{Spectral Reflectance and Feature Radar:} 128-bin NGVC spectral curve and 6-partition latent feature radar (Chlorophyll, Nitrogen, Water Stress, Structure, Biomass, Pathogen).
+    \item \textbf{Persistence and Field Scan History:} Comprehensive audit trail of historical scans with JSON payload inspection.
+    \item \textbf{Farmer Mode (Raitha Seve):} High-contrast, mobile-first interface featuring regional voice synthesis and exact knapsack spray tank dilution mathematics.
+\end{enumerate}
+
+\subsection{Spatial Field Canopy Map Interface}
+Fig.~\ref{fig:dashboard_field_map} displays the primary Spatial Field Canopy Map interface. Upon ingesting a drone or field camera capture, the dashboard renders an interactive dense spatial grid (nominally $20 \times 20$ patches) overlaid with the continuous Gaussian Turbo heatmap. Agronomists can click any individual patch to inspect localized coordinates $(x, y)$, patch severity percentage, and Spatial Graph Transformer inter-patch attention weights (and GraphSAGE edge embeddings).
+
+The right-hand telemetry rail provides real-time field metrics:
+\begin{itemize}
+    \item \textbf{Overall Field Infection Rate (\%):} Percentage of active canopy tiles exhibiting severity $>20\%$.
+    \item \textbf{Vegetation Foliage Coverage (\%):} Proportion of the scene containing active vegetative biomass.
+    \item \textbf{Spatial Spread Risk Meter:} Dynamic risk rating (Low / Moderate / High) derived from graph neighbor contagion gradients.
+    \item \textbf{In-Field Edge AI Execution Metrics:} Real-time telemetry certifying edge hardware readiness (e.g., NVIDIA Jetson Orin Nano / Raspberry Pi 5 INT8 baseline executing at 18.4 ms, 55 FPS).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_field_map.png}
+\caption{Spatial Field Canopy Map interface in the AgriPulse 2.0 dashboard, showing the interactive dense grid analysis ($20\times 20$ patches), continuous Gaussian Turbo heatmap overlay, plot-level pathology telemetry, and Edge AI hardware readiness metrics.}
+\label{fig:dashboard_field_map}
+\end{figure}
+
+\subsection{Micro-Level Leaf Diagnostic Scanner}
+Fig.~\ref{fig:dashboard_leaf_scanner} illustrates the Leaf Diagnostic Scanner interface. For individual damaged plants, the scanner executes an 8-stage image enhancement pipeline, extracts 128-bin NGVC spectral features, and outputs calibrated disease diagnosis, severity percentage, and ICAR-compliant chemical treatment prescriptions. The interface prominently surfaces the uncertainty decomposition breakdown (Aleatoric vs. Epistemic uncertainty) to provide transparent trust scoring.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_leaf_scanner.png}
+\caption{Leaf Diagnostic Scanner interface, featuring 8-stage foliar enhancement, calibrated confidence scoring, localized severity percentage, and ICAR-compliant chemical dosage guidelines.}
+\label{fig:dashboard_leaf_scanner}
+\end{figure}
+
+\subsection{Overview Command Console and Health Telemetry}
+Fig.~\ref{fig:dashboard_overview} depicts the Command Overview console. The interface surfaces live system health cards certifying active neural weights (\texttt{ensemble.pt}, \texttt{spectral\_net.pt}, \texttt{spatial\_net.pt}, \texttt{temporal\_net.pt}), current execution device (CPU / CUDA), active model versions, and real-time disease distribution pie charts across historical scans.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_overview.png}
+\caption{Command Overview interface displaying deep health telemetry, active PyTorch weights, disease class distribution charts, and calibration metrics.}
+\label{fig:dashboard_overview}
+\end{figure}
+
+\subsection{Spectral Reflectance and Latent Feature Fingerprint}
+Fig.~\ref{fig:dashboard_spectral} shows the Spectral Reflectance interface. The primary chart plots the field-averaged 128-bin Normalized Gray Value Curve (NGVC) across pixel intensity bins, capturing cellular chlorosis and chlorophyll absorption bands. The complementary hexagonal radar chart displays proxy feature magnitudes across six latent dimensions (Chlorophyll, Nitrogen, Water Stress, Structure, Biomass, and Pathogen).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_spectral.png}
+\caption{Spectral Reflectance interface plotting the 128-bin Normalized Gray Value Curve (NGVC) alongside the 6-partition latent feature radar.}
+\label{fig:dashboard_spectral}
+\end{figure}
+
+\subsection{Scan History Persistence and Audit Trail}
+Fig.~\ref{fig:dashboard_history} illustrates the Persistence and Scan History view. Every field scan and leaf diagnostic event is automatically committed to the database via SQLAlchemy ORM, recording timestamp, scan type (field/leaf), identified pathology, severity index, calibrated confidence, spread risk, and full JSON diagnostic payloads for long-term epidemiological tracking.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_history.png}
+\caption{Scan History interface providing an immutable audit trail of past field diagnoses, severity trends, confidence scores, and raw JSON telemetry.}
+\label{fig:dashboard_history}
+\end{figure}
+
+\subsection{Farmer Mode and Multilingual Accessibility}
+Fig.~\ref{fig:dashboard_farmer_mode} shows the Farmer Mode (Raitha Seve) interface. Designed specifically for rural smallholder farmers with varying literacy levels, this interface features a high-contrast layout, complete vernacular localization in four languages (Kannada, Hindi, Telugu, English), and client-side Web Speech API voice synthesis. Furthermore, the integrated Knapsack Tank Dosage Calculator enables farmers to input their land area (in Acres, Gunthas, or Hectares) and immediately receive the exact number of 16-liter knapsack spray tanks and chemical quantities required.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/dashboard_farmer_mode.png}
+\caption{Farmer Mode (Raitha Seve) interface featuring high-contrast vernacular cards (Kannada/Hindi/Telugu/English), synthetic voice narration, and the 16L knapsack sprayer tank dosage calculator.}
+\label{fig:dashboard_farmer_mode}
+\end{figure}

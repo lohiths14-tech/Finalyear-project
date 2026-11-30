@@ -1,0 +1,48 @@
+@startuml
+!define MODULE class
+
+package "Data Entry Automation (501)" {
+    MODULE "Automated Data Entry Engine (502)" as ADEE {
+        :Integrate voice recognition output;
+        :Process NLP-translated text;
+        :Implement word tagging algorithms;
+    }
+
+    MODULE "Voice Recognition Interface (503)" as VRI {
+        :Capture and send audio data;
+        :Voice-to-text conversion;
+    }
+
+    MODULE "NLP Processing Unit (504)" as NLP {
+        :Interpret and structure spoken data;
+        :Contextual understanding for medical information;
+    }
+
+    MODULE "Translation Interface (505)" as TI {
+        :Receive and convert multilingual data;
+        :Maintain translation accuracy;
+    }
+
+    MODULE "Word Tagging System (506)" as WTS {
+        :Tag key medical terms and phrases;
+        :Use machine learning for tagging accuracy;
+    }
+
+    MODULE "EHR Integration System (507)" as EHRIS {
+        :Seamless integration with EHR databases;
+        :Ensure data format compatibility;
+    }
+
+    MODULE "Error Reduction Mechanism (508)" as ERM {
+        :Automated error checking algorithms;
+        :Feedback loop for continuous improvement;
+    }
+
+    ADEE -down-> VRI : audio data
+    ADEE -down-> NLP : structured text
+    ADEE -down-> TI : translated text
+    ADEE -down-> WTS : tagged text
+    WTS -down-> EHRIS : tagged and structured data
+    EHRIS -down-> ERM : data validation
+}
+@enduml

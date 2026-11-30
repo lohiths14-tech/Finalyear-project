@@ -1,0 +1,90 @@
+{
+  "verification_timestamp": "2026-11-29 20:19:07 UTC",
+  "system_info": {
+    "platform": "Windows-11-10.0.29708-SP0",
+    "python_version": "3.13.15",
+    "torch_version": "2.9.0+cpu",
+    "cuda_available": false,
+    "cuda_version": null,
+    "device_name": "CPU",
+    "cpu_count": 12
+  },
+  "model_file_sizes_mb": {
+    "ensemble.pt": 0.36,
+    "ensemble_best.pt": 0.36,
+    "mobilenet_v2_paddy.pt": 8.76,
+    "spatial_net.pt": 0.04,
+    "spatial_net_best.pt": 0.04,
+    "spectral_net.pt": 0.26,
+    "spectral_net_best.pt": 0.26,
+    "temporal_net.pt": 2.33,
+    "temporal_net_best.pt": 2.33,
+    "onnx/ensemble.onnx": 0.36,
+    "onnx/ensemble_quant.onnx": 0.1,
+    "onnx/mobilenet_v2.onnx": 8.51,
+    "onnx/mobilenet_v2_quant.onnx": 2.31,
+    "onnx/spatial_net.onnx": 0.03,
+    "onnx/spatial_net_quant.onnx": 0.01,
+    "onnx/spectral_net.onnx": 0.26,
+    "onnx/spectral_net_quant.onnx": 0.07,
+    "onnx/temporal_net.onnx": 2.33,
+    "onnx/temporal_net_quant.onnx": 0.6
+  },
+  "model_loading": {
+    "pytorch_models": [
+      "temporal",
+      "ensemble",
+      "spatial",
+      "spectral",
+      "mobilenet"
+    ],
+    "onnx_models": [
+      "spectral",
+      "spatial",
+      "temporal",
+      "ensemble",
+      "vision_student"
+    ],
+    "device": "cpu",
+    "vision_model": "MobileNetV2",
+    "temperature_scaling": 1.42,
+    "ood_detection": "enabled"
+  },
+  "initialization_time_ms": 4847.23,
+  "cold_start": {
+    "cold_start_leaf_ms": 137.6,
+    "includes": "model_loading + preprocessing + inference + postprocessing"
+  },
+  "warm_inference": {
+    "leaf_inference_ms": {
+      "mean": 80.14,
+      "median_p50": 78.47,
+      "p95": 82.18,
+      "p99": 102.73,
+      "min": 74.53,
+      "max": 111.07,
+      "std": 6.05
+    },
+    "field_inference_ms": {
+      "mean": 9282.07,
+      "median_p50": 9232.09,
+      "p95": 9565.75,
+      "p99": 9706.67,
+      "min": 9088.47,
+      "max": 9741.9,
+      "std": 172.54
+    },
+    "num_runs": {
+      "leaf": 30,
+      "field": 10
+    },
+    "image_source": "synthetic",
+    "image_size": "512x512 (typical production size)"
+  },
+  "notes": {
+    "latency_measurement": "Wall-clock time including preprocessing, inference, and postprocessing",
+    "synthetic_images": "Green vegetation-like images with simulated disease patches",
+    "real_images": "Actual Paddy Doctor test images if available",
+    "cpu_inference": "CPU-only measurements; GPU would be significantly faster"
+  }
+}

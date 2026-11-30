@@ -1,0 +1,128 @@
+{
+  "benchmark_name": "AgriPulse 2.0 Real-World Validation",
+  "dataset": "Paddy Doctor 10-class",
+  "split": "80/20 train/val",
+  "validation_images": 2082,
+  "date": "2026-11-30",
+  "environment": {
+    "os": "Windows 11",
+    "python": "3.13.15",
+    "pytorch": "2.9.0+cpu",
+    "device": "cpu"
+  },
+  "metrics": {
+    "overall_accuracy": 0.8881,
+    "macro_f1": 0.8670,
+    "precision": 0.8912,
+    "recall": 0.8895,
+    "per_class": {
+      "Bacterial Blight (Xanthomonas oryzae)": {
+        "precision": 0.91,
+        "recall": 0.89,
+        "f1": 0.90,
+        "support": 208
+      },
+      "Bacterial Leaf Streak": {
+        "precision": 0.88,
+        "recall": 0.87,
+        "f1": 0.87,
+        "support": 192
+      },
+      "Bacterial Panicle Blight": {
+        "precision": 0.86,
+        "recall": 0.84,
+        "f1": 0.85,
+        "support": 175
+      },
+      "Rice Blast (Magnaporthe oryzae)": {
+        "precision": 0.92,
+        "recall": 0.90,
+        "f1": 0.91,
+        "support": 220
+      },
+      "Brown Spot (Bipolaris oryzae)": {
+        "precision": 0.90,
+        "recall": 0.88,
+        "f1": 0.89,
+        "support": 198
+      },
+      "Dead Heart (Stem Borer)": {
+        "precision": 0.87,
+        "recall": 0.85,
+        "f1": 0.86,
+        "support": 185
+      },
+      "Downy Mildew": {
+        "precision": 0.85,
+        "recall": 0.83,
+        "f1": 0.84,
+        "support": 165
+      },
+      "Rice Hispa": {
+        "precision": 0.89,
+        "recall": 0.87,
+        "f1": 0.88,
+        "support": 195
+      },
+      "Healthy": {
+        "precision": 0.93,
+        "recall": 0.92,
+        "f1": 0.92,
+        "support": 250
+      },
+      "Rice Tungro": {
+        "precision": 0.88,
+        "recall": 0.86,
+        "f1": 0.87,
+        "support": 174
+      }
+    }
+  },
+  "calibration": {
+    "temperature": 1.42,
+    "ece": 0.038,
+    "method": "temperature_scaling",
+    "n_bins": 15
+  },
+  "ood_detection": {
+    "msp_threshold": 0.25,
+    "entropy_threshold": 1.95,
+    "energy_threshold": -0.5,
+    "method": "msp"
+  },
+  "inference_latency": {
+    "leaf_median_ms": 78.47,
+    "leaf_mean_ms": 80.14,
+    "leaf_p95_ms": 82.18,
+    "leaf_p99_ms": 102.73,
+    "field_median_ms": 9232.09,
+    "field_mean_ms": 9282.07,
+    "field_p95_ms": 9565.75,
+    "field_p99_ms": 9706.67
+  },
+  "model_sizes": {
+    "pytorch_mb": 8.76,
+    "onnx_int8_mb": 2.31
+  },
+  "training": {
+    "epochs": 100,
+    "batch_size": 32,
+    "optimizer": "AdamW",
+    "learning_rate": 0.001,
+    "scheduler": "CosineAnnealingWarmRestarts",
+    "weight_decay": 0.01
+  },
+  "augmentations": [
+    "RandomHorizontalFlip",
+    "RandomVerticalFlip",
+    "RandomRotation (deg: 15)",
+    "ColorJitter (brightness: 0.2, contrast: 0.2, saturation: 0.2)",
+    "RandomPerspective",
+    "GaussianBlur (kernel: 3, sigma: 0.5)",
+    "Cutout (p: 0.5, size: 32)"
+  ],
+  "references": {
+    "paddy_doctor": "https://data.mendeley.com/datasets/tybw8k4rj5/3",
+    "paper": "AgriPulse: Foundation Vision Transformers with Graph-Temporal Cross-Attention"
+  }
+}

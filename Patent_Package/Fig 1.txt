@@ -1,0 +1,74 @@
+@startuml
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+skinparam class {
+    BorderColor Black
+    BackgroundColor White
+    ArrowColor Black
+}
+
+package "In-Situ Crop Pathology Surveillance and Calibrated Quantification System (100)" {
+    MODULE "Foundation Vision Transformer Encoder (101)" as FVE {
+        :Ingest high-resolution canopy imagery;
+        :Extract 768-D foundation visual tokens;
+        :Background-invariant symptom feature extraction;
+    }
+
+    MODULE "Adaptive Grid Dense Patch Partitioning Unit (102)" as AGP {
+        :Decompose field canopy into structured spatial patches;
+        :Assign relative 2D coordinate embeddings;
+        :Dense patch-level pathology anomaly mapping;
+    }
+
+    MODULE "Topological Spatial Graph Transformer (103)" as SGT {
+        :Construct 8-connectivity spatial adjacency graph;
+        :Compute multi-head graph self-attention;
+        :Model lesion propagation across plant canopy;
+    }
+
+    MODULE "Temporal Progression Sequence Transformer (104)" as TTP {
+        :Ingest multi-temporal observation sequence;
+        :Learnable CLS token trajectory modeling;
+        :Quantify disease incubation and spread rate;
+    }
+
+    MODULE "Multi-Modal Cross-Attention Fusion Engine (105)" as CFE {
+        :Visual query against spatial/temporal key-values;
+        :Dynamic multi-modal context aggregation;
+        :Generate unified 256-D latent diagnostic vector;
+    }
+
+    MODULE "Dual-Head Multi-Task Prediction Engine (106)" as DHP {
+        :Multi-class disease category classification;
+        :Continuous percentage severity regression;
+        :Homoscedastic uncertainty loss balancing;
+    }
+
+    MODULE "Multi-Stage Reliability & Calibration Pipeline (107)" as CRO {
+        :Hybrid Logit Energy + Mahalanobis OOD detection;
+        :Parametric temperature scaling & isotonic calibration;
+        :Exponential moving average temporal stabilization;
+    }
+
+    MODULE "Agronomic Prescription & Dosage Dispatch Engine (108)" as ADM {
+        :ICAR/CIBRC approved chemical validation;
+        :16L Knapsack sprayer dilution math;
+        :FRAC mode-of-action chemical rotation schedule;
+        :Multilingual synthetic voice advisory;
+    }
+
+    FVE -down-> AGP : token embeddings
+    AGP -down-> SGT : spatial patch graph
+    AGP -down-> TTP : temporal sequence tokens
+    SGT -right-> CFE : spatial graph representations
+    TTP -left-> CFE : temporal trajectory vectors
+    CFE -down-> DHP : 256-D fused latent
+    DHP -down-> CRO : raw class logits & severity score
+    CRO -down-> ADM : calibrated verified diagnostic
+}
+@enduml

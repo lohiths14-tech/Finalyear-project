@@ -1,0 +1,22 @@
+# ---------------------------------------------------------------------------
+# Development override — hot-reload + source mounts
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ---------------------------------------------------------------------------
+version: '3.8'
+
+services:
+  backend:
+    environment:
+      - ENV=development
+      - LOG_LEVEL=DEBUG
+    volumes:
+      # Hot-reload source code (dev only — removed in production compose)
+      - ./backend:/app
+      - ./model_weights:/app/model_weights:ro
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0

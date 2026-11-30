@@ -1,0 +1,81 @@
+\section{Agronomic Decision Engine and Practical Utility}
+\label{sec:agronomy}
+
+\subsection{ICAR and IRRI Evidence-Backed Agronomic Guidance}
+A critical failure of conventional academic vision systems is the disconnect between Latin disease identification and actionable agricultural remediation. AgriPulse 2.0 bridges this gap through an agronomic decision engine grounded strictly in guidelines from the Indian Council of Agricultural Research (ICAR)~\cite{icar2021package} and the International Rice Research Institute (IRRI) Rice Knowledge Bank~\cite{irri2020knowledge}.
+
+For each diagnosed pathology, the system delivers concrete, multi-pronged intervention protocols:
+\begin{enumerate}
+    \item \textbf{Rice Blast (\textit{Magnaporthe oryzae}):}
+    \begin{itemize}
+        \item \textit{Primary Chemical:} Foliar spray of Tricyclazole 75\% WP @ 0.6 g/L water (120 g in 200 L water per acre).
+        \item \textit{Secondary Chemical:} Isoprothiolane 40\% EC @ 1.5 ml/L or Kasugamycin 3\% SL @ 2.5 ml/L for severe neck blast.
+        \item \textit{Biological Control:} Foliar spray of \textit{Pseudomonas fluorescens} (Pf1 strain) @ 10 g/L.
+        \item \textit{Cultural Control:} Suspend split nitrogen top-dressing during overcast spells; maintain 2--3 cm shallow water depth.
+    \end{itemize}
+    
+    \item \textbf{Brown Spot (\textit{Bipolaris oryzae}):}
+    \begin{itemize}
+        \item \textit{Primary Chemical:} Mancozeb 75\% WP @ 2.0 g/L (400 g/acre) or Propiconazole 25\% EC @ 1.0 ml/L at boot-leaf stage.
+        \item \textit{Nutritional Management:} Top-dress with Muriate of Potash (MOP @ 25 kg/acre) to rectify potassium deficiency; apply calcium silicate slag in silicon-deficient soils.
+    \end{itemize}
+    
+    \item \textbf{Bacterial Blight (\textit{Xanthomonas oryzicola}):}
+    \begin{itemize}
+        \item \textit{Primary Chemical:} Copper Oxychloride 50\% WP @ 2.5 g/L mixed with Streptocycline @ 0.1 g/L (1 g in 10 L water).
+        \item \textit{Sanitary Protocol:} Immediately drain standing water from infected plots into sumps; avoid draining into adjacent uninfected fields; suspend urea application until lesions turn straw-colored.
+    \end{itemize}
+    
+    \item \textbf{Leaf Scald (\textit{Gerlachia oryzae}):}
+    \begin{itemize}
+        \item \textit{Primary Chemical:} Carbendazim 50\% WP @ 1.0 g/L or Hexaconazole 5\% EC @ 2.0 ml/L.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Knapsack Sprayer Tank Dilution Mathematics}
+Smallholder farmers in South Asia predominantly utilize manual or battery-operated 16-liter knapsack backpack sprayers ($C_{\text{tank}} = 16\text{ L}$). Given farm land area $A$ in standard agricultural units (Acres, Hectares, Gunthas, Bighas, or Cents), the agronomic engine converts area to standardized acres $A_{\text{acres}}$:
+\begin{equation}
+A_{\text{acres}} = A \times \gamma_{\text{unit}}
+\label{eq:unit_conv}
+\end{equation}
+where conversion factors are $\gamma_{\text{hectare}} = 2.47105$, $\gamma_{\text{guntha}} = 0.025$, $\gamma_{\text{bigha}} = 0.625$, and $\gamma_{\text{cent}} = 0.010$.
+
+The total required spray liquid volume $V_{\text{total}}$ (standard agricultural baseline: 200 Liters per acre) and the required integer count of 16-liter knapsack tanks $N_{\text{tanks}}$ are calculated as:
+\begin{equation}
+V_{\text{total}} = A_{\text{acres}} \times 200\text{ L}, \quad N_{\text{tanks}} = \left\lceil \frac{V_{\text{total}}}{16\text{ L}} \right\rceil
+\label{eq:tanks}
+\end{equation}
+
+The exact chemical quantity to dissolve in each individual 16-liter knapsack tank is computed as:
+\begin{equation}
+D_{\text{per\_tank}} = 16\text{ L} \times d_{\text{liter}}
+\label{eq:dose_tank}
+\end{equation}
+\begin{equation}
+D_{\text{total}} = V_{\text{total}} \times d_{\text{liter}}
+\label{eq:dose_total}
+\end{equation}
+where $d_{\text{liter}}$ is the recommended dose per liter of water (e.g., $d_{\text{liter}} = 0.6\text{ g/L}$ for Tricyclazole, yielding $9.6\text{ g}$ per 16L tank).
+
+\subsection{FRAC Anti-Resistance Stewardship and Food Safety}
+Repeated exposure to identical chemical modes of action drives rapid genetic resistance evolution among fungal pathogens. AgriPulse 2.0 enforces established Fungicide Resistance Action Committee (FRAC) codes:
+\begin{itemize}
+    \item Alternates single-site systemic fungicides (e.g., Tricyclazole: \textbf{FRAC 16.1}, Melanin Biosynthesis Inhibitor; Propiconazole: \textbf{FRAC 3}, DMI Triazole) with multi-site contact protectants (e.g., Mancozeb: \textbf{FRAC M03}; Copper Oxychloride: \textbf{FRAC M01}).
+    \item Displays label-specified Pre-Harvest Intervals (PHI in days), enforcing spray withholding periods (e.g., 30 days for Tricyclazole, 14 days for Mancozeb, 10 days for Copper Oxychloride), subject to verification against current product labels and local regulatory guidance to prevent hazardous chemical residues from entering the consumer food supply chain.
+\end{itemize}
+
+\subsection{Multilingual Vernacular Speech and Low-Connectivity Field Reach}
+To ensure equitable technology access across rural farming demographics, the user interface integrates client-side Web Speech API voice synthesis localized in four languages:
+\begin{itemize}
+    \item \textbf{Kannada (\textit{kn-IN}):} Specialized localized dictionaries for Karnataka paddy growers.
+    \item \textbf{Hindi (\textit{hi-IN}):} Standardized agricultural terminology for northern agricultural belts.
+    \item \textbf{Telugu (\textit{te-IN}):} Localized agronomic advisories for Andhra Pradesh and Telangana.
+    \item \textbf{English (\textit{en-IN}):} Standard technical diagnostic reporting.
+\end{itemize}
+An offline IndexedDB client queue stores scan records during cellular dead zones, automatically synchronizing with the backend REST API upon network restoration.
+
+\vspace{6pt}
+\noindent\fcolorbox{agriaccent}{abstractbg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}
+\small\textbf{\color{agridark}Agronomic Decision Support \& Advisory Disclaimer:} All chemical treatment recommendations, active ingredient dosages, spray liquid dilution calculations, and FRAC mode-of-action rotation schedules provided by AgriPulse 2.0 are intended strictly as precision decision-support intelligence synthesized from published ICAR~\cite{icar2021package} and IRRI~\cite{irri2020knowledge} packages of practices. Field practitioners, agronomists, and farm operators must cross-validate all formulations against current statutory label approvals, local agricultural university extension advisories, crop phenological stage, and ambient environmental conditions prior to field chemical application.
+\end{minipage}}

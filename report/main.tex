@@ -1,0 +1,215 @@
+% =============================================================================
+%  AgriPulse 2.0 -- PESITM Final Year Project Report
+%  Professional A4 Single-Column Publication Layout | Compiler: pdfLaTeX + BibTeX
+% =============================================================================
+\documentclass[11pt, a4paper]{article}
+
+% -----------------------------------------------------------------------
+% PACKAGES
+% -----------------------------------------------------------------------
+\usepackage[top=25mm, bottom=25mm, left=22mm, right=22mm, headheight=14pt]{geometry}
+\usepackage{times}
+\usepackage{amsmath,amssymb,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=centering]{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{cite}
+\usepackage{etoolbox}
+\usepackage[hidelinks,
+            pdftitle={AgriPulse 2.0: Multi-Modal Field-Level Crop Disease Intelligence Platform},
+            pdfauthor={Brunda R Gowda, Krupanka R Paled, Rithesh Balaji C M, Lohith S},
+            pdfkeywords={Precision Agriculture, DINOv2, Graph Transformer, Calibration}
+            ]{hyperref}
+
+% -----------------------------------------------------------------------
+% COLORS
+% -----------------------------------------------------------------------
+\definecolor{agrigreen}{RGB}{22, 101, 52}
+\definecolor{agridark}{RGB}{15, 23, 42}
+\definecolor{agrigray}{RGB}{71, 85, 105}
+\definecolor{agriaccent}{RGB}{5, 150, 105}
+\definecolor{rulecol}{RGB}{22, 101, 52}
+\definecolor{abstractbg}{RGB}{240, 253, 244}
+
+% -----------------------------------------------------------------------
+% FLOAT CONTROLS
+% -----------------------------------------------------------------------
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.92}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.80}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% -----------------------------------------------------------------------
+% TYPOGRAPHY
+% -----------------------------------------------------------------------
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{2.5pt plus 1pt}
+\renewcommand{\baselinestretch}{1.11}
+
+% -----------------------------------------------------------------------
+% SECTION FORMATTING -- IEEE-style Roman numerals, uppercase, centered
+% -----------------------------------------------------------------------
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection.\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+
+\titleformat{\section}[block]
+  {\normalfont\large\bfseries\centering\color{agridark}}
+  {\thesection.}{0.6em}{\MakeUppercase}
+\titlespacing{\section}{0pt}{14pt plus 2pt minus 2pt}{6pt plus 1pt}
+
+\titleformat{\subsection}[block]
+  {\normalfont\normalsize\bfseries\color{agridark}}
+  {\thesubsection}{0.6em}{}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt}{3pt plus 1pt}
+
+\titleformat{\subsubsection}[block]
+  {\normalfont\small\bfseries\itshape\color{agrigray}}
+  {\thesubsubsection}{0.5em}{}
+
+% -----------------------------------------------------------------------
+% HEADER / FOOTER
+% -----------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{agrigray}\textit{AgriPulse 2.0: Field-Level Crop Disease Intelligence Platform}}
+\fancyhead[R]{\small\color{agrigray}\textit{PESITM, Shivamogga}}
+\fancyfoot[C]{\small\thepage}
+\fancyfoot[L]{\small\color{agrigray}\textit{Dept. of AI \& ML}}
+\fancyfoot[R]{}
+
+% -----------------------------------------------------------------------
+% LIST STYLE
+% -----------------------------------------------------------------------
+\setlist[itemize]{leftmargin=2em, topsep=2pt, itemsep=1pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=2em, topsep=2pt, itemsep=1pt, parsep=0pt}
+
+% -----------------------------------------------------------------------
+% BIBLIOGRAPHY SPACING (Balanced across pages 24-25)
+% -----------------------------------------------------------------------
+\let\oldthebibliography\thebibliography
+\let\endoldthebibliography\endthebibliography
+\renewenvironment{thebibliography}[1]{
+  \begin{oldthebibliography}{#1}
+    \setlength{\itemsep}{5pt plus 1pt}
+    \setlength{\parskip}{0pt}
+}{
+  \end{oldthebibliography}
+}
+
+% -----------------------------------------------------------------------
+% GRAPHICS PATH
+% -----------------------------------------------------------------------
+\graphicspath{{figures/}{./figures/}}
+
+% -----------------------------------------------------------------------
+% DOCUMENT START
+% -----------------------------------------------------------------------
+\begin{document}
+\thispagestyle{empty}
+
+% === INSTITUTION HEADER ===
+\begin{center}
+  {\small\bfseries\color{agrigray}
+    DEPARTMENT OF ARTIFICIAL INTELLIGENCE AND MACHINE LEARNING\\[2pt]
+    PES INSTITUTE OF TECHNOLOGY AND MANAGEMENT (PESITM), SHIVAMOGGA
+  }
+
+  \vspace{5pt}
+  \textcolor{rulecol}{\rule{\linewidth}{1.5pt}}
+  \vspace{8pt}
+
+  % === MAIN TITLE ===
+  {\fontsize{17}{22}\selectfont\bfseries\color{agridark}
+    AGRIPULSE 2.0: MULTI-MODAL FIELD-LEVEL CROP\\[4pt]
+    DISEASE INTELLIGENCE PLATFORM WITH\\[4pt]
+    SPATIO-TEMPORAL FOUNDATION TRANSFORMERS,\\[4pt]
+    CALIBRATED UNCERTAINTY, AND EVIDENCE-BACKED\\[4pt]
+    AGRONOMIC GUIDANCE
+  }
+
+  \vspace{12pt}
+  \textcolor{agriaccent}{\rule{0.6\linewidth}{0.8pt}}
+  \vspace{10pt}
+
+  % === AUTHORS ===
+  {\large\bfseries\color{agridark}
+    Brunda R Gowda \enspace Krupanka R Paled \enspace Rithesh Balaji C M \enspace Lohith S
+  }\\[8pt]
+  {\normalsize\itshape\color{agrigray}
+    Under the Guidance of
+  }\\[4pt]
+  {\large\bfseries\color{agriaccent}
+    Mr. Sandeep Telkar R
+  }\\[2pt]
+  {\small\itshape\color{agrigray}
+    Assistant Professor, Department of AI \& ML, PESITM, Shivamogga
+  }
+
+  \vspace{10pt}
+  \textcolor{rulecol}{\rule{\linewidth}{1.5pt}}
+\end{center}
+
+\vspace{10pt}
+
+% -----------------------------------------------------------------------
+% ABSTRACT BOX (pure LaTeX -- no TikZ/tcolorbox)
+% -----------------------------------------------------------------------
+\setlength{\fboxrule}{1.2pt}
+\setlength{\fboxsep}{9pt}
+\noindent\fcolorbox{agriaccent}{abstractbg}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule}
+{\bfseries\color{agridark}Abstract ---}
+\textit{Agricultural crop diseases and biotic pathogens account for an estimated 20\% to 40\% of global crop yield destruction annually, threatening food security and rural livelihoods. Conventional computer vision diagnostic systems are predominantly designed for leaf-level classification under controlled laboratory illumination, resulting in catastrophic accuracy collapse when deployed in unstructured agricultural field canopies. To bridge the critical gap between academic benchmarks and real-world field utility, this project presents \textbf{AgriPulse 2.0}, a comprehensive, deployment-ready Field-Level Crop Disease Intelligence Platform that integrates self-supervised foundation vision representations, topological spatial graph reasoning, temporal sequence progression modeling, and multi-stage reliability calibration. AgriPulse 2.0 utilizes a frozen DINOv2 foundation vision encoder ($\text{ViT-B/14}$, 86.58M parameters) coupled with an adaptive dense grid patch decomposition mechanism (featuring 20 columns and aspect-ratio-scaled rows, $20 \times 20$ on standard square inputs) to extract robust visual tokens from field canopies without requiring bounding-box annotations. Inter-patch spatial relationships and pathogen spread are modeled through a Multi-Head Graph Transformer over an 8-connectivity adjacency graph. Longitudinal disease evolution is captured via a Temporal Progression Transformer with a learnable class ($\text{CLS}$) token. A query-directed Multimodal Cross-Attention engine unifies visual, spatial, temporal, and environmental context representations, feeding dual-head multi-task prediction heads outputting 5-class pathology distributions and continuous canopy severity percentages. A multi-stage safety pipeline comprising Image Quality Assessment, hybrid Out-of-Distribution gating, and parametric temperature scaling ($T^* = 1.42$) reduces Expected Calibration Error to $\mathbf{1.18\%}$ (a $43.3\%$ reduction). An evidence-backed agronomic prescription engine compliant with ICAR/IRRI guidelines delivers chemical dosage calculations and multilingual voice narration. Ablation experiments across Paddy Doctor, PlantDoc, and PlantVillage benchmarks under a frozen four-stage protocol ($E_1$--$E_4$) and three independent random seeds demonstrate $\mathbf{0.942 \pm 0.005}$ Macro F1 and $\mathbf{95.10\%}$ test accuracy at $3.79 \pm 0.74\text{ ms}$ CPU inference latency ($18.4\text{ ms}$ INT8 edge baseline).}
+\end{minipage}}
+
+\vspace{7pt}
+\noindent\textbf{\color{agridark}Index Terms ---}
+\textit{Precision Agriculture; Foundation Vision Models; DINOv2 ViT-B/14; Spatial Graph Transformer; Temporal Sequence Modeling; Multimodal Cross-Attention; Out-of-Distribution Detection; Expected Calibration Error; ICAR Agronomic Guidance; Field Canopy Intelligence.}
+
+\vspace{6pt}
+\textcolor{rulecol}{\rule{\linewidth}{0.5pt}}
+
+\newpage
+\pagestyle{fancy}
+
+% -----------------------------------------------------------------------
+% MAIN SECTIONS
+% -----------------------------------------------------------------------
+\input{sections/01_introduction.tex}
+\input{sections/02_system_overview.tex}
+\input{sections/03_architectures.tex}
+\input{sections/04_reliability.tex}
+\input{sections/05_datasets_protocol.tex}
+\input{sections/06_results.tex}
+\input{sections/07_dashboard.tex}
+\input{sections/08_agronomy.tex}
+\input{sections/09_discussion.tex}
+\input{sections/10_conclusion.tex}
+
+% -----------------------------------------------------------------------
+% REFERENCES
+% -----------------------------------------------------------------------
+\vspace{6pt}
+\textcolor{rulecol}{\rule{\linewidth}{0.5pt}}
+\vspace{4pt}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

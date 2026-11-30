@@ -1,20 +1,29 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Leaf, Sprout, ArrowLeftRight, Sparkles, Moon, Sun, Menu, Smartphone, Home } from 'lucide-react';
-import LandingPage from './components/LandingPage';
-import Sidebar from './components/Sidebar';
-import ToastContainer from './components/ToastContainer';
-import ErrorBoundary from './components/ErrorBoundary';
-import OverviewTab from './components/tabs/OverviewTab';
-import FieldMapTab from './components/tabs/FieldMapTab';
-import LeafScanTab from './components/tabs/LeafScanTab';
-import SpectralTab from './components/tabs/SpectralTab';
-import HistoryTab from './components/tabs/HistoryTab';
-import FarmerMode from './components/FarmerMode';
-import QrCodeModal from './components/ui/QrCodeModal';
-import HealthSentinel from './components/ui/HealthSentinel';
-import { useAuth } from './context/AuthContext';
-import apiClient, { getScanDetail } from './services/api';
+
+// Lazy load heavy components
+const LandingPage = lazy(() => import('./components/landing/LandingPage'));
+const Sidebar = lazy(() => import('./components/Sidebar'));
+const ToastContainer = lazy(() => import('./components/ToastContainer'));
+const ErrorBoundary = lazy(() => import('./components/ErrorBoundary'));
+
+// Lazy load tab components
+const OverviewTab = lazy(() => import('./components/tabs/OverviewTab'));
+const FieldMapTab = lazy(() => import('./components/tabs/FieldMapTab'));
+const LeafScanTab = lazy(() => import('./components/tabs/LeafScanTab'));
+const SpectralTab = lazy(() => import('./components/tabs/SpectralTab'));
+const HistoryTab = lazy(() => import('./components/tabs/HistoryTab'));
+
+// Lazy load mode components
+const FarmerMode = lazy(() => import('./components/FarmerMode'));
+const QrCodeModal = lazy(() => import('./components/ui/QrCodeModal'));
+const HealthSentinel = lazy(() => import('./components/ui/HealthSentinel'));
+
+// Lazy load services
+const apiClient = lazy(() => import('./services/api'));
+const getScanDetail = lazy(() => import('./services/api').then(m => ({ getScanDetail: m.getScanDetail })));
+
 import type { FieldResult, LeafResult, ScanHistoryItem } from './types';
 
 function SplashScreen() {

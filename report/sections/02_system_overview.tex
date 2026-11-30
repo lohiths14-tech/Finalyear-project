@@ -1,0 +1,32 @@
+\section{System Overview and Architectural Pipeline}
+\label{sec:system_overview}
+
+\subsection{Core Design Philosophy and Real AI Principles}
+AgriPulse 2.0 is engineered around strict scientific and software integrity principles:
+\begin{enumerate}
+    \item \textbf{Zero Fabrication Policy:} Every score, probability, and severity value displayed in the user interface originates directly from PyTorch neural forward passes, calibrated post-processing, or validated ICAR/IRRI agronomic tables. No synthetic random numbers ($\texttt{np.random}$, $\texttt{torch.randn}$) or fabricated progression curves are permitted.
+    \item \textbf{Reliability Over Blind Confidence:} In safety-critical precision agriculture, an explicit fallback (e.g., ``Out-of-Distribution / Unknown Input'') is far superior to an overconfident, misdiagnosed chemical recommendation.
+    \item \textbf{Graceful Degradation:} When optional data (such as multi-frame historical video or environmental microclimate telemetry) is unavailable, the pipeline falls back gracefully to single-frame spatial fast-paths without failing or hallucinating data.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/fig1_v2_architecture.png}
+\caption{End-to-end system architecture of AgriPulse 2.0, detailing the seven-stage inference pipeline from optical ingestion (Stage 0), Image Quality Assessment (Stage 1), Preprocessing (Stage 2), DINOv2 Feature Extraction (Stage 3), Cross-Attention Spatio-Temporal Fusion (Stage 4), Dual-Head Output with Probability Calibration (Stage 5), to Agronomic Response Assembly and Monitoring (Stage 6).}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Seven-Stage End-to-End Inference Pipeline}
+As illustrated in Fig.~\ref{fig:architecture}, the execution lifecycle of an agricultural diagnostic request traverses seven deterministic stages:
+
+\begin{itemize}
+    \item \textbf{Stage 0: Ingestion and Gateway Security:} High-resolution field or foliar imagery is received via the FastAPI asynchronous REST gateway. Payload size is enforced ($<20\text{ MB}$), MIME types are sanitized, and unique request identifiers ($\texttt{X-Request-ID}$) are assigned for distributed tracing.
+    \item \textbf{Stage 1: Image Quality Assessment (IQA) Gate:} Incoming captures are evaluated across seven optical quality metrics (sharpness, brightness, sensor noise, contrast, resolution, shadow distribution, and vegetation coverage). Captures scoring below $\text{IQI} = 0.55$ are rejected with actionable retake guidance.
+    \item \textbf{Stage 2: Canopy Preprocessing and Soil Masking:} The Excess Green (ExG) index combined with Otsu adaptive thresholding segments crop foliage from non-target backgrounds (soil, shadows, foreign objects).
+    \item \textbf{Stage 3: Adaptive Dense Grid and Feature Extraction:} The image is partitioned into an adaptive spatial grid of dense patches ($C_{\text{grid}} = 20$ columns with aspect-ratio-scaled rows $R_{\text{grid}}$, nominally $20 \times 20$ for standard square captures). Each patch is processed through a 128-bin Normalized Gray Value Curve (NGVC) spectral sub-network and the frozen DINOv2 foundation vision encoder (ViT-B/14).
+    \item \textbf{Stage 4: Spatio-Temporal Cross-Attention Fusion:} Extracted patch representations are processed through the Multi-Head Graph Transformer (spatial branch) and Temporal Transformer (progression branch). Multimodal cross-attention dynamically unifies visual queries with spatial, temporal, and environmental context.
+    \item \textbf{Stage 5: Dual-Head Output and Reliability Gating:} Multi-task heads output categorical class logits and continuous sigmoid severity percentages. Logits are calibrated via temperature scaling ($T^* = 1.42$), and out-of-distribution inputs are filtered via logit free energy and latent Mahalanobis distance scoring.
+    \item \textbf{Stage 6: Agronomic Prescription and Telemetry Dispatch:} Certified predictions trigger guideline-based ICAR/IRRI treatment retrieval, 16L knapsack sprayer dilution calculations, continuous bicubic Gaussian Turbo heatmap rendering, and multilingual voice synthesis.
+\end{itemize}
+
+\input{tables/modules.tex}

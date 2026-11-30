@@ -1,0 +1,72 @@
+@startuml
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+
+package "Integration Interface (601)" {
+    MODULE "System Integration Engine (602)" as SIE {
+        :Coordinate data exchanges;
+        :Handle protocol translations;
+    }
+
+    MODULE "IHIP Connector (603)" as IHIP {
+        :API-based integration with IHIP;
+        :Data format normalization;
+    }
+
+    MODULE "eSanjeevani Connector (604)" as ES {
+        :RESTful API integration with eSanjeevani;
+        :Secure data transfer protocols;
+    }
+
+    MODULE "NCD Clinic Connector (605)" as NCD {
+        :SOAP web service for NCD Clinic;
+        :Data encryption and decryption;
+    }
+
+    SIE -right-> IHIP : data exchange protocol
+    IHIP -down-> ES : API request/response
+    IHIP -down-> NCD : Web service interaction
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+
+package "Integration Interface (601)" {
+    MODULE "System Integration Engine (602)" as SIE {
+        :Coordinate data exchanges;
+        :Handle protocol translations;
+    }
+
+    MODULE "IHIP Connector (603)" as IHIP {
+        :API-based integration with IHIP;
+        :Data format normalization;
+    }
+
+    MODULE "eSanjeevani Connector (604)" as ES {
+        :RESTful API integration with eSanjeevani;
+        :Secure data transfer protocols;
+    }
+
+    MODULE "NCD Clinic Connector (605)" as NCD {
+        :SOAP web service for NCD Clinic;
+        :Data encryption and decryption;
+    }
+
+    SIE -right-> IHIP : data exchange\nprotocol
+    IHIP -[hidden]-> SIE
+    IHIP -down-> ES : API\nrequest/response
+    IHIP -right-> NCD : Web service\ninteraction
+}
+
+
+
+}
+@enduml

@@ -1,0 +1,538 @@
+=== PAGE 1 ===
+VISVESV ARAYA TECHNOLOGICAL UNIVERSITY, BELAGA VI
+A project report
+on
+“Smart Task Management System with ”
+submitted in partial fulfillment of the requirements for the award of the degree of
+BACHELOR OF ENGINEERING
+in
+ELECTRONICS AND COMMUNICATION ENGINEERING
+Author1 4PM22EC089
+Author2 4PM22EC099
+Author3 4PM22EC122
+Author4 4PM22EC089
+Under the guidance of
+Mr./Mrs/Dr. ......
+Designation
+Department of ECE
+PESITM, Shivamogga
+DEPARTMENT OF ELECTRONICS AND COMMUNICATION ENGINEERING
+PES INSTITUTE OF TECHNOLOGY AND MANAGEMENT
+NH-206, Sagar Road, Shivamogga – 577 204
+2023–2027
+
+=== PAGE 2 ===
+VISVESV ARAYA TECHNOLOGICAL UNIVERSITY,
+BELAGA VI
+A Project Report on
+“Smart Task Management System with
+Gamification for Students”
+Submitted in partial fulfillment of the requirements for the award of the degree of
+BACHELOR OF ENGINEERING
+in
+ELECTRONICS AND COMMUNICATION
+ENGINEERING
+Submitted by
+Author1 4PM22EC089
+Author2 4PM22EC099
+Author3 4PM22EC122
+Author4 4PM22EC089
+Under the guidance of
+Mr./Mrs/ Dr. ..............
+Designation, Dept. of ECE
+PESITM, Shivamogga
+DEPARTMENT OF ELECTRONICS AND COMMUNICATION
+ENGINEERING
+PES INSTITUTE OF TECHNOLOGY AND MANAGEMENT
+NH-206, Sagar Road, Shivamogga – 577 204
+2023–2027
+
+=== PAGE 3 ===
+Institute Vision
+To be the most preferred institution for engineering & management education, re-
+search and entrepreneurship by creating professionally superior and ethically strong global
+manpower.
+Institute Mission
+To prepare students for professional accomplishments and responsible global citizen-
+ship while fostering continuous learning and to provide state-of-the-art education through
+the committed and highly skilled faculty by partnering and collaborating with industry
+and R&D institutes.
+Department Vision
+To be a leading center of excellence in the field of electronics and communication
+engineering for learning and research with professional ethics.
+Department Mission
+• To provide quality technical education for students to develop into globally compe-
+tent professionals.
+• To develop a framework for collaboration and multidisciplinary activities to ensure
+ethical and value based education to address social needs.
+
+=== PAGE 4 ===
+Program Educational Objectives (PEOs)
+Electronics and Communication Engineering Graduates within 3-5 years of Gradua-
+tion should have-
+PEO 1: To develop the ability among students to understand the concept of core sub-
+jects.
+PEO 2: To give exposures to emerging technologies, adequate training and opportunities
+to work as team on multidisciplinary projects with effective communication skills.
+PEO 3: To cultivate ethical practices in Professional, Societal & Environmental needs
+by engaging in life-long learning.
+Program Specific Outcomes (PSOs)
+The Electronics and Communication Engineering Graduates Will Have the Ability to-
+PSO 1: Analyze and design analog & digital circuits or systems for a given specification
+and function.
+PSO 2: Implement functional blocks of hardware-software co-designs for signal process-
+ing and communication applications.
+
+=== PAGE 5 ===
+Certificate
+This is to certify that the project work was carried out jointly by
+Sameer V 4PM22EC089
+Shravani H 4PM22EC099
+Pranitha 4PM22EC122
+Pragna L N 4PM22EC089
+are bonafide students of the Bachelor of Electronics and Communication Engineer-
+ing program of the Institute (2023–2025 Batch), affiliated to Visvesvaraya Technological
+University, Belagavi.
+A project report entitled “Smart Task Management System with Gamification
+for Students” has been submitted by them under the guidance of Mr. Vayusutha
+M, Assistant Professor, Department of Electronics and Communication Engineering ,
+PESITM, Shivamogga, in partial fulfillment of the requirements for the award of the
+degree of Bachelor of Electronics and Communication Engineering.
+It is certified that all corrections/suggestions indicated for Internal Assessment have
+been incorporated in the Report deposited in the departmental library.
+The project report has been approved as it satisfies the academic requirements in
+respect of Project work prescribed for the said Degree.
+Guide Name HoD Name Principal Name
+Designation Designation Designation
+Viva-voce Examination Date:
+Signature of Internal Examiner Signature of External Examiner
+
+=== PAGE 6 ===
+DECLARATION
+We, Sameer V Deshpande, Shravani H., Pranitha and Pragna L N hereby
+declare that the project report entitled “Smart Task Management System with
+Gamification for Students” has been carried out by me under the guidance of Mr.
+Vayusutha , Assistant Professor, Department of ECE, PESITM, Shivamogga.
+I further declare that this project report is submitted in partial fulfillment of the
+requirements for the award of the degree of Bachelor of Electronics and Communication
+Engineering of Visvesvaraya Technological University, Belagavi.
+I also declare that this report is based on the original work undertaken by me and
+has not been submitted for the award of any degree or diploma from any other Univer-
+sity/Institution.
+Place: Shivamogga
+Date:
+Sameer V Deshpande USN: 4PM22EC089
+Shravani H USN: 4PM22EC099
+Pranitha USN: 4PM22EC122
+Pragna L N USN: 4PM22EC089
+
+=== PAGE 7 ===
+ACKNOWLEDGEMENT
+We take this opportunity to express our deep sense of gratitude to our
+guide Guide Name, Designation, Department of ECE, PESITM, Shiva-
+mogga for his kind support, guidance, and encouragement throughout the
+course of this dissertation work.
+We are highly obliged to Department head Name. Professor and Head,
+Department of xyz, PESITM, Shivamogga for his kind support and encour-
+agement throughout the course of this work.
+We are highly grateful to Name Principal,Name Vice Principal PE-
+SITM, Shivamogga for providing us an opportunity to fulfill our most
+cherished desire of reaching the goal.
+Finally, we are thankful all the teaching and non-teaching staff, my parents
+and friends, who helped us in one way or the other throughout our project
+work.
+Pl. add names to whom you would like to acknowledge
+Sameer V Deshpande USN: 4PM22EC089
+Shravani H USN: 4PM22EC099
+Pranitha USN: 4PM22EC122
+Pragna L N USN: 4PM22EC089
+
+=== PAGE 8 ===
+Abstract
+Time management and self-organization are critical skills for students, yet many strug-
+gle with procrastination, lack of focus, and ineffective planning. The objective of this
+project is to design and develop a Smart Task Management System with Gamifi-
+cation that helps students organize their tasks effectively while keeping them motivated
+to achieve academic goals. The proposed system is implemented as a cross-platform
+mobile application using Flutter and Firebase. It enables secure user authentication,
+task scheduling with reminders, and cloud-based data storage. To improve user engage-
+ment, a gamification module has been integrated, which provides rewards, badges, and
+progress tracking features that encourage consistent task completion. The system design
+follows modular principles, incorporating functional requirements such as task creation,
+reminders, and notifications, along with non-functional requirements such as usability, se-
+curity, and scalability. Testing was carried out at multiple levels—unit, integration, and
+usability—to ensure reliability and performance. The results indicate that the system
+not only improves task completion rates but also enhances user motivation and satis-
+faction compared to existing task management tools. Future enhancements may include
+AI-based personalized suggestions and integration with wearable devices for real-time
+productivity tracking.
+The project outcomes demonstrate improved task completion rates and
+user motivation compared to existing tools. In addition, the work contributes
+to Sustainable Development Goal (SDG) 4: Quality Education by promoting
+effective learning practices, and SDG 9: Industry, Innovation, and Infrastruc-
+ture through the use of modern digital technologies.
+
+=== PAGE 9 ===
+Smart Task Management System with Gamification for Students
+Contents
+Vision, Mission, PEOs and PSOs i
+Certificate i
+Declaration ii
+Acknowledgment iii
+Abstract iv
+1 Introduction 1
+1.1 Problem Statement . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.2 Project Description . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.3 Objectives . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.4 Scope . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.5 Purpose . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 1
+1.6 Relevance to Sustainable Development Goals (SDGs) . . . . . . . . . . . 1
+2 Literature Review / Existing System 3
+2.1 Existing Work . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+2.2 Problems with the Existing Systems . . . . . . . . . . . . . . . . . . . . . 3
+2.3 Gap Identification . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+3 Methodology 4
+3.1 Requirement Analysis . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+3.1.1 Functional Requirements . . . . . . . . . . . . . . . . . . . . . . . 4
+3.1.2 Non-functional Requirements . . . . . . . . . . . . . . . . . . . . 4
+3.2 System Design . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+Department of Electronics and Communication Engineering Page v
+
+=== PAGE 10 ===
+Smart Task Management System with Gamification for Students
+3.2.1 System Architecture . . . . . . . . . . . . . . . . . . . . . . . . . 6
+3.3 Algorithms Used . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+3.4 Tools and Technologies . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+4 Implementation and Testing 7
+4.1 System Implementation . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+4.2 System Testing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+4.2.1 Unit Testing . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+4.2.2 Integration Testing . . . . . . . . . . . . . . . . . . . . . . . . . . 7
+5 Results and Discussion 8
+5.1 Output Screenshots with Explanations . . . . . . . . . . . . . . . . . . . 8
+5.2 Comparison with Existing Systems . . . . . . . . . . . . . . . . . . . . . 8
+5.3 Performance Evaluation . . . . . . . . . . . . . . . . . . . . . . . . . . . 9
+6 Conclusion and Future Enhancements 10
+6.1 Conclusion . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+6.2 Limitations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+6.3 Future Enhancements . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+References 12
+Appendix 13
+A Additional Figures/Tables/ Screen Shots 13
+B Sustainable Development Goals (SDGs) Addressed 14
+C Publications 15
+D Plagiarism Report 16
+E About The Team 17
+Department of Electronics and Communication Engineering Page vi
+
+=== PAGE 11 ===
+Smart Task Management System with Gamification for Students
+List of Tables
+3.1 Sample Requirement Specification . . . . . . . . . . . . . . . . . . . . . . 5
+5.1 Sample Results of User Evaluation Metrics . . . . . . . . . . . . . . . . . 9
+Department of Electronics and Communication Engineering Page vii
+
+=== PAGE 12 ===
+Smart Task Management System with Gamification for Students
+List of Figures
+3.1 System Architecture of the Proposed Mobile App . . . . . . . . . . . . . 5
+Department of Electronics and Communication Engineering Page viii
+
+=== PAGE 13 ===
+Smart Task Management System with Gamification for Students
+List of Abbreviations
+Department of Electronics and Communication Engineering Page ix
+
+=== PAGE 14 ===
+Smart Task Management System with Gamification for Students
+Chapter 1
+Introduction
+This project focuses on developing a mobile application that helps students manage tasks
+effectively through reminders, scheduling, and gamified motivation. The system aims to
+improve productivity and engagement by addressing common challenges like procrasti-
+nation and lack of focus.
+1.1 Problem Statement
+1.2 Project Description
+1.3 Objectives
+1.4 Scope
+1.5 Purpose
+1.6 Relevance to Sustainable Development Goals (SDGs)
+This project aligns with the following UN Sustainable Development Goals (SDGs):
+• SDG 3 – Good Health and Well-being: By improving productivity and re-
+ducing procrastination, the application indirectly supports mental well-being of
+students.
+Department of Electronics and Communication Engineering Page 1
+
+=== PAGE 15 ===
+Smart Task Management System with Gamification for Students
+• SDG 4 – Quality Education: The gamified task management system enhances
+student learning outcomes and engagement.
+• SDG 9 – Industry, Innovation and Infrastructure: The project demonstrates
+innovative use of mobile and cloud-based technologies to address real-world chal-
+lenges.
+Department of Electronics and Communication Engineering Page 2
+
+=== PAGE 16 ===
+Smart Task Management System with Gamification for Students
+Chapter 2
+Literature Review / Existing System
+Existing task management apps provide basic scheduling and notifications but often lack
+motivational features. Studies show that gamification can enhance user engagement and
+learning outcomes, highlighting a gap in current solutions [1].
+2.1 Existing Work
+2.2 Problems with the Existing Systems
+2.3 Gap Identification
+Department of Electronics and Communication Engineering Page 3
+
+=== PAGE 17 ===
+Smart Task Management System with Gamification for Students
+Chapter 3
+Methodology
+The proposed system bridges the gap by integrating task scheduling, secure authentica-
+tion, and a gamified reward mechanism to encourage consistent usage and productivity
+among students [2]. The application is designed with a modular architecture, combining
+Flutter for cross-platform UI, Firebase for backend services, and gamification modules
+for engagement.
+3.1 Requirement Analysis
+Requirement analysis involves understanding the needs of the users and translating them
+into functional and non-functional requirements. According to Sommerville (2016), clear
+requirements are essential for the success of any software system [3].
+3.1.1 Functional Requirements
+• The system shall allow users to register and log in securely.
+• The system shall provide a task management feature with reminders.
+• The system shall implement a gamified reward system to motivate ADHD students.
+3.1.2 Non-functional Requirements
+• The application should be user-friendly and responsive.
+• The system should support cross-platform deployment (Android/iOS).
+Department of Electronics and Communication Engineering Page 4
+
+=== PAGE 18 ===
+Smart Task Management System with Gamification for Students
+• The system should store data securely in the cloud.
+Table 3.1: Sample Requirement Specification
+Requirement Type Description
+Functional User authentication with email/OTP verification
+Functional Task scheduling with notifications
+Non-functional Should work on devices with minimum 2GB RAM
+Non-functional Cloud backup and data synchronization
+3.2 System Design
+The system design phase translates requirements into a blueprint for implementation [4].
+Figure 3.1 illustrates the overall architecture of the proposed ADHD self-development
+mobile application.
+Figure 3.1: System Architecture of the Proposed Mobile App
+Department of Electronics and Communication Engineering Page 5
+
+=== PAGE 19 ===
+Smart Task Management System with Gamification for Students
+3.2.1 System Architecture
+3.3 Algorithms Used
+3.4 Tools and Technologies
+Department of Electronics and Communication Engineering Page 6
+
+=== PAGE 20 ===
+Smart Task Management System with Gamification for Students
+Chapter 4
+Implementation and Testing
+4.1 System Implementation
+The system is implemented using Flutter for cross-platform development, with Firebase
+as the backend database [ ?]. Dart is used as the programming language, while Firebase
+Authentication and Firestore provide secure login and data storage. The gamification
+module includes badges, rewards, and streak counters to enhance user engagement [3].
+4.2 System Testing
+Testing ensures that the developed application meets the specified requirements. Unit
+testing was conducted for individual modules, followed by integration testing to validate
+data flow between components. Finally, usability testing was performed with a group of
+students to evaluate user satisfaction and ease of use.
+4.2.1 Unit Testing
+4.2.2 Integration Testing
+Department of Electronics and Communication Engineering Page 7
+
+=== PAGE 21 ===
+Smart Task Management System with Gamification for Students
+Chapter 5
+Results and Discussion
+The application successfully improves task completion rates and engagement compared
+to existing apps. Screenshots demonstrate the task scheduling interface and gamified
+feedback system.
+5.1 Output Screenshots with Explanations
+5.2 Comparison with Existing Systems
+The proposed system, Smart Task Management System with Gamification for
+Students, was evaluated based on both system performance and user feedback. A pilot
+study was conducted with 30 students from the Department of Electronics and Commu-
+nication Engineering, PESITM, Shivamogga.
+The evaluation focused on four key aspects: (i) ease of use, (ii) accuracy of task
+scheduling, (iii) effectiveness of gamification features, and (iv) overall user satisfaction.
+Students were asked to use the system for two weeks and then complete a structured feed-
+back form. Scores were collected on a scale of 1 to 5, where 1 indicates poor performance
+and 5 indicates excellent performance.
+The results indicate that the system was highly effective in enhancing productivity
+and motivating students through gamification. The average rating across all parameters
+was 4.48/5, which demonstrates the usefulness of the application in real-world academic
+scenarios.
+In particular, the highest rating of 4.7 was obtained for Overall User Satisfaction ,
+Department of Electronics and Communication Engineering Page 8
+
+=== PAGE 22 ===
+Smart Task Management System with Gamification for Students
+Table 5.1: Sample Results of User Evaluation Metrics
+Sl. No. Evaluation Parameter Average Score (out of 5)
+1 Ease of Use (User Interface) 4.6
+2 Task Scheduling Accuracy 4.4
+3 Effectiveness of Gamification Fea-
+tures
+4.2
+4 Improvement in Time Manage-
+ment
+4.5
+5 Overall User Satisfaction 4.7
+showing that students found the system engaging and beneficial. The comparatively
+lower score of 4.2 for Gamification Features suggests that while gamification motivated
+users, there is scope for enhancing this module by adding more diverse rewards and
+challenges.
+5.3 Performance Evaluation
+Department of Electronics and Communication Engineering Page 9
+
+=== PAGE 23 ===
+Smart Task Management System with Gamification for Students
+Chapter 6
+Conclusion and Future
+Enhancements
+The project demonstrates that gamification can significantly enhance task management
+for students. Future enhancements may include AI-based personalized reminders, ad-
+vanced analytics, and integration with wearable devices.
+6.1 Conclusion
+The project “Smart Task Management System with Gamification for Students”
+successfully demonstrated how technology can be leveraged to improve time management,
+task prioritization, and overall productivity among students. By integrating gamification
+elements, the system motivates learners to actively engage in their academic and personal
+responsibilities, thus reducing procrastination and enhancing consistency. The system
+not only addresses the academic requirements but also supports students in developing
+life-long skills such as discipline, focus, and self-regulation.
+This outcome directly contributes to the United Nations Sustainable De-
+velopment Goal (SDG) 4: Quality Education, as it fosters effective learning
+habits, enhances student engagement, and creates a supportive digital ecosys-
+tem that encourages continuous improvement in education.
+Department of Electronics and Communication Engineering Page 10
+
+=== PAGE 24 ===
+Smart Task Management System with Gamification for Students
+6.2 Limitations
+Although the system achieves its intended objectives, there are certain limitations:
+• The system performance may vary depending on internet connectivity and device
+compatibility.
+• Gamification features are limited to basic reward mechanisms and can be further
+diversified.
+• The current design focuses primarily on individual task management, with limited
+collaborative features.
+• User engagement is influenced by subjective factors such as personal motivation
+and interest in gamification.
+6.3 Future Enhancements
+To further improve the system, the following enhancements can be considered:
+• Integration of AI-based personalized recommendations for scheduling and
+productivity improvement.
+• Expanding gamification features with leaderboards, peer challenges, and social
+recognition.
+• Enabling collaborative task management, allowing groups of students to man-
+age shared projects.
+• Adding cross-platform compatibility with Android, iOS, and web-based appli-
+cations for wider accessibility.
+• Incorporating mental wellness support features , aligning with SDG 3 (Good
+Health and Well-being), by suggesting balanced schedules that include breaks and
+stress management activities.
+Department of Electronics and Communication Engineering Page 11
+
+=== PAGE 25 ===
+Smart Task Management System with Gamification for Students
+Bibliography
+[1] Y. Sharma, S. Ray, and O. P. Yadav, “FECG extraction using 1d convolution neural
+network,” in Intelligent Computing and Communication Systems . Springer, 2021,
+pp. 331–338.
+[2] K. Sanjay, A. Danti, T. S. Reddy, and V. Nath, “Deep learning based model for
+computing percentage of fake in user reviews using topic modelling techniques,” e-
+Prime-Advances in Electrical Engineering, Electronics and Energy , vol. 8, p. 100506,
+2024.
+[3] I. Sommerville, Software Engineering, 10th ed. Pearson Education, 2016.
+[4] M. S. Mufaqih, E. R. Kaburuan, and G. Wang, “Implementation gamification concept
+on task management system based on web,” in IOP Conference Series: Materials
+Science and Engineering , vol. 725, no. 1. IOP Publishing, 2020, p. 012098.
+Department of Electronics and Communication Engineering Page 12
+
+=== PAGE 26 ===
+Smart Task Management System with Gamification for Students
+Appendix A
+Additional Figures/Tables/ Screen
+Shots
+[Insert your appendix content here]
+Department of Electronics and Communication Engineering Page 13
+
+=== PAGE 27 ===
+Smart Task Management System with Gamification for Students
+Appendix B
+Sustainable Development Goals
+(SDGs) Addressed
+Please mention and justify how the project addresses the relevant Sustainable Develop-
+ment Goals (SDGs). Summary of the same is kept in Abstract last paragraph. Section
+1.6 also relates your work with SDGs. Kindly mention the SDGs addressed along with
+justification.
+Department of Electronics and Communication Engineering Page 14
+
+=== PAGE 28 ===
+Smart Task Management System with Gamification for Students
+Appendix C
+Publications
+[Publication Details/Certicate/Patents]
+Department of Electronics and Communication Engineering Page 15
+
+=== PAGE 29 ===
+Smart Task Management System with Gamification for Students
+Appendix D
+Plagiarism Report
+[Plagiarism report- Drillbit or any other from Central Library, PESITM ]
+Department of Electronics and Communication Engineering Page 16
+
+=== PAGE 30 ===
+Smart Task Management System with Gamification for Students
+Appendix E
+About The Team
+Signature:
+Sameer V Deshpande
+USN:/ Designation 4PM22EC089 Dept: ECE,
+PESITM
+Biography: Sameer is a final-year Bachelor of Engineering
+student in Electronics and Communication Engineering at PES
+Institute of Technology and Management, Shivamogga.
+Project Contribution: Developed the backend architec-
+ture using Firebase, implemented authentication protocols, and
+managed cloud-based data synchronization.
+Areas of Interest:Cloud Computing, Full-Stack Mobile De-
+velopment, and Embedded Systems.
+Contact: sameer@example.com — +91 98765 43210
+Department of Electronics and Communication Engineering Page 17
+
+=== PAGE 31 ===
+Smart Task Management System with Gamification for Students
+Signature:
+Pranitha
+USN: 4PM22EC122 Dept: ECE, PESITM
+Biography: Pranitha is a final-year Bachelor of Engineering
+student in Electronics and Communication Engineering at PES
+Institute of Technology and Management, Shivamogga.
+Project Contribution: Logic design and implementation of
+gamification algorithms, including streak counters, badges, and
+reward mechanisms.
+Areas of Interest: Software Engineering, Data Structures,
+and Internet of Things (IoT).
+Contact: pranitha@example.com — +91 98765 43212
+Signature:
+Pragna L N
+USN: 4PM22EC090 Dept: ECE, PESITM
+Biography: Pragna is a final-year Bachelor of Engineering
+student in Electronics and Communication Engineering at PES
+Institute of Technology and Management, Shivamogga.
+Project Contribution: Conducted unit and integration test-
+ing, gathered user feedback metrics, and prepared project doc-
+umentation and compliance mapping.
+Areas of Interest: Quality Assurance, Data Analytics, and
+Wireless Communication.
+Contact: pragna@example.com — +91 98765 43213
+Department of Electronics and Communication Engineering Page 18

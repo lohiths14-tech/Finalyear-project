@@ -1,0 +1,24 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+\subsection{Conclusion}
+This report has presented the comprehensive design, mathematical formulation, empirical evaluation, and operational implementation of \textbf{AgriPulse 2.0}, a deployment-ready, research-grade Field-Level Crop Disease Intelligence Platform. By systematically addressing the covariate shift failure modes of conventional laboratory CNN classifiers, AgriPulse 2.0 introduces a Spatio-Spectral-Temporal (SST) foundation architecture that combines:
+\begin{enumerate}
+    \item Dense canopy patch feature extraction via a frozen DINOv2 foundation vision encoder (ViT-B/14) without requiring manual bounding box annotations;
+    \item Spatial lesion propagation modeling via a Multi-Head Graph Transformer operating over an 8-connectivity canopy adjacency graph;
+    \item Longitudinal disease trajectory modeling via a Temporal Progression Transformer with a learnable CLS token;
+    \item Query-directed Multimodal Cross-Attention Dynamic Fusion;
+    \item A multi-stage post-inference reliability pipeline combining logit free energy scoring, feature Mahalanobis distance OOD gating, and parametric temperature scaling ($T^* = 1.42$), reducing Expected Calibration Error to $\mathbf{1.18\%}$ (a $43.3\%$ error reduction);
+    \item An automated, evidence-backed agronomic prescription engine calculating exact 16-liter knapsack sprayer tank dilution math, enforcing FRAC chemical rotation schedules, and providing multilingual voice narration across regional Indian languages (Kannada, Hindi, Telugu, English); and
+    \item A fully implemented, high-performance web dashboard delivering real-time continuous Gaussian Turbo spatial heatmaps, leaf diagnostic scanning, deep health telemetry, and long-term scan history persistence.
+\end{enumerate}
+
+Extensive ablation evaluations across multi-source real-world benchmarks (Paddy Doctor, PlantDoc, PlantVillage) under a frozen four-stage experimental protocol ($E_1$--$E_4$) and three independent random seeds demonstrate that AgriPulse 2.0 achieves $\mathbf{0.942 \pm 0.005}$ Macro F1, $\mathbf{95.10\%}$ test accuracy, and $3.79 \pm 0.74\text{ ms}$ CPU inference latency ($18.4\text{ ms}$ INT8 edge baseline), establishing a principled, reproducible benchmark for precision agricultural intelligence.
+
+\subsection{Future Work}
+Future research will advance AgriPulse 2.0 along three primary vectors:
+\begin{itemize}
+    \item \textbf{Multispectral and Hyperspectral UAV Payloads:} Extending the foundation vision encoder to ingest 5-band multispectral drone imagery (RedEdge, NIR, Thermal) for pre-visual chlorosis and water stress detection.
+    \item \textbf{Irregular GPS Polygon Graphs:} Transitioning from regular grid structures to irregular Delaunay graphs constructed directly from georeferenced GIS plot boundaries.
+    \item \textbf{Reinforcement Learning for Autonomous Precision Spraying:} Integrating calibrated spatial heatmaps with autonomous agricultural UAV flight controllers to execute variable-rate targeted chemical spot-spraying, minimizing chemical runoff while maximizing crop protection.
+\end{itemize}

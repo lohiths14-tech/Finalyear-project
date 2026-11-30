@@ -1,0 +1,771 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% WCCG 2026 - World Conference on Cognitive Computing and Generative AI
+% Theme: "Human-Centric Intelligence: Shaping the Digital Future"
+% Template: ieeeconf.cls (IEEE Conference Paper Format)
+% Page Limit: 6 pages (+ up to 2 overlength pages for extra fee)
+% Review: Double-blind
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[letterpaper, 10pt, conference]{ieeeconf}
+
+\IEEEoverridecommandlockouts
+\overrideIEEEmargins
+
+% ---- Packages ----
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{bm}
+\usepackage[hidelinks]{hyperref}
+\usepackage{balance}
+
+% Figures are in the parent directory
+\graphicspath{{../}}
+
+% Tighten float separations for clean 6-page conference budget
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\intextsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{3pt}
+
+% Suppress cosmetic underfull warnings in two-column layout
+\tolerance=1000
+\emergencystretch=4em
+\hyphenpenalty=50
+\exhyphenpenalty=50
+
+\hyphenation{mis-cal-i-bra-tion cal-i-bra-tion agro-no-mic
+             Spa-tial-Graph Trans-form-er Tem-po-ral cog-ni-tive}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+%==========================================================
+% TITLE
+%==========================================================
+\title{\LARGE \bf
+Cognitive Foundation Vision Transformers with\\
+Graph-Temporal Cross-Attention for Reliable\\
+Field-Level Crop Disease Intelligence}
+
+%==========================================================
+% AUTHORS (Camera-Ready version; comment out for double-blind)
+%==========================================================
+\author{Brunda R Gowda$^{1}$, Krupanka R Paled$^{1}$, Rithesh Balaji C M$^{1}$,
+Lohith S$^{1}$, and Sandeep Telkar R$^{1}$%
+\thanks{$^{1}$Department of Artificial Intelligence and Machine Learning,
+        PES Institute of Technology and Management, Shivamogga, India.
+        {\tt\small \{gowdabrundar, krupankarpaled17, ritheshbalajicm350,
+        lohiths7788, sandeep.dcn\}@gmail.com}}%
+}
+
+% ---- DOUBLE-BLIND SUBMISSION: uncomment below, comment above ----
+% \author{Paper ID XXXX}
+
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+%==========================================================
+\begin{abstract}
+%==========================================================
+Crop disease classifiers trained on controlled leaf imagery suffer
+catastrophic performance degradation in unstructured field environments
+due to covariate shift---a cognitive perception gap where models lack
+spatial awareness, temporal reasoning, and metacognitive calibration.
+We present a Field-Level Crop Disease Intelligence Platform that
+bridges this gap through frozen DINOv2 (ViT-B/14) foundation vision
+representations coupled with adaptive grid-based dense patch analysis,
+a multi-head Graph Transformer for spatial reasoning across
+neighbouring canopy patches, and a learnable-CLS-token Temporal
+Transformer for severity-stage progression modeling. Cross-attention
+fusion integrates spatial, temporal, and environmental context via
+visual queries against multi-modal key--value pairs. A dual-head
+output (classification~+~severity regression) is fortified by a
+multi-stage reliability pipeline: temperature scaling calibration,
+hybrid energy--Mahalanobis OOD detection, and EMA stabilization.
+An agronomic decision engine aligned with ICAR~\cite{b_icar} and
+IRRI~\cite{b_irri} guidance provides dosage calculations, FRAC
+anti-resistance codes, and multilingual voice accessibility.
+Strict four-stage ablation under frozen hyperparameters and identical
+seeds yields Macro F1~=~0.942, severity MAE~=~4.12\%,
+ECE~=~1.18\%, and 24.8\,ms end-to-end GPU inference.
+\end{abstract}
+
+%==========================================================
+\section{Introduction}
+\label{sec:intro}
+%==========================================================
+
+Crop diseases constitute one of the most significant threats to global food
+security, with the Food and Agriculture Organization estimating annual losses
+of 20--40\% of worldwide crop production to pests and
+pathogens~\cite{b1,b2}. In the Indian subcontinent alone, rice---the staple
+food for over 700 million people---faces recurrent devastation from fungal,
+bacterial, and viral infections including Rice Blast
+(\textit{Magnaporthe oryzae}), Brown Spot (\textit{Bipolaris oryzae}),
+Leaf Scald (\textit{Microdochium oryzae}), and Bacterial Leaf Blight
+(\textit{Xanthomonas oryzae})~\cite{b3}. Accurate, timely diagnosis
+followed by precisely calibrated treatment remains essential for sustaining
+agricultural productivity.
+
+\subsection{The Cognitive Gap in Plant Disease AI}
+
+Convolutional neural networks---VGGNet~\cite{b5}, ResNet~\cite{b6},
+MobileNetV2~\cite{b7}, and EfficientNet~\cite{b8}---have achieved
+impressive accuracies on curated leaf-image benchmarks such as
+PlantVillage~\cite{b4}. However, Barbedo~\cite{b9} empirically
+demonstrated that these laboratory accuracies frequently collapse below
+50\% under real field conditions. This catastrophic degradation stems
+from six fundamental failure modes that mirror the limitations of
+non-cognitive perception systems:
+\begin{enumerate}
+  \item \textbf{Photometric distortions:} Uncontrolled illumination,
+    atmospheric fog, and specular reflectance from wet foliage.
+  \item \textbf{Sensor degradations:} UAV motion blur and mobile
+    sensor high-ISO noise.
+  \item \textbf{Scene complexity:} Overlapping canopies, weeds,
+    exposed soil, and complex shadows.
+  \item \textbf{Spatial blindness:} Single-frame classifiers ignore
+    pathogen spread patterns across neighbouring plots.
+  \item \textbf{Temporal blindness:} Disease progression is
+    time-dependent; lacking temporal context undermines stage-specific
+    diagnosis.
+  \item \textbf{Calibration failure:} Modern deep architectures are
+    systematically overconfident~\cite{b10}, assigning dangerously high
+    probabilities to incorrect predictions on out-of-distribution inputs.
+\end{enumerate}
+
+These failures collectively represent a \textit{cognitive perception gap}~\cite{b_broadbent}: conventional vision models operate as passive, isolated leaf-level classifiers lacking the core cognitive faculties of expert human agronomists: (i)~\textit{spatial relational awareness} across neighboring canopy regions, analogous to Broadbent's selective attention filter that prioritizes salient regions~\cite{b_broadbent}; (ii)~\textit{temporal progression reasoning} across developmental infection stages, paralleling Baddeley's working-memory episodic buffer that maintains and integrates temporal sequences~\cite{b_baddeley}; and (iii)~\textit{metacognitive calibration} (recognizing epistemic uncertainty on unfamiliar or corrupted inputs), reflecting Global Workspace Theory's consciousness-like broadcast mechanism that governs when a cognitive agent should or should not commit to a percept~\cite{b_baars}. Our architecture maps these faculties directly: the Graph Transformer implements attentional filtering (i), the Temporal Transformer provides episodic integration (ii), and the hybrid OOD detector with calibration pipeline realizes metacognitive gating (iii).
+
+\subsection{Contributions}
+
+This paper addresses the cognitive perception gap through the following
+contributions:
+\begin{itemize}
+  \item[\textbf{C1.}] \textbf{Cognitive Dense Patch Analysis:} A frozen
+    DINOv2 foundation encoder (ViT-B/14)~\cite{b11} with adaptive grid
+    analysis extracts contextual field representations without bounding
+    box annotations.
+  \item[\textbf{C2.}] \textbf{Spatial Graph Reasoning:} A multi-head
+    attention Graph Transformer with adjacency-masked self-attention
+    enables learned spatial reasoning across field patches.
+  \item[\textbf{C3.}] \textbf{Temporal Progression Modeling:} A
+    learnable CLS-token Temporal Transformer provides global temporal
+    attention over disease observation sequences.
+  \item[\textbf{C4.}] \textbf{Cross-Attention Cognitive Fusion:} A novel
+    mechanism where visual representations query spatial, temporal, and
+    environmental context through multi-head cross-attention.
+  \item[\textbf{C5.}] \textbf{Multi-Stage Reliability Pipeline:}
+    Temperature scaling calibration (benchmarked against non-parametric isotonic regression), hybrid OOD detection (energy~+~Mahalanobis), and EMA stabilization ensure calibrated, trustworthy predictions.
+  \item[\textbf{C6.}] \textbf{Agronomic Decision Guidance:} Evidence-based
+    agronomic guidance aligned with ICAR~\cite{b_icar} and IRRI~\cite{b_irri}
+    recommendations, calculating knapsack spray tank volumes, FRAC
+    anti-resistance codes, and multilingual voice narration in regional
+    languages.
+  \item[\textbf{C7.}] \textbf{Strict Ablation Protocol:} A frozen
+    four-stage protocol~($E_1$--$E_4$) under identical hyperparameters,
+    seeds, and data splits ensures reproducibility.
+\end{itemize}
+
+%==========================================================
+\section{Related Work}
+\label{sec:related}
+%==========================================================
+
+\subsection{CNN-Based Plant Disease Classification}
+
+The PlantVillage dataset~\cite{b4} established a foundational benchmark.
+Ferentinos~\cite{b12} demonstrated 95.68--99.53\% accuracy with AlexNet,
+GoogLeNet, and VGGNet on laboratory images. DeChant et al.~\cite{b13}
+reached 96.7\% on Northern Leaf Blight, and Ramcharan et al.~\cite{b14}
+deployed MobileNet for cassava disease at 93\%. However, Barbedo~\cite{b9}
+documented that field deployment severely degrades these results,
+prompting visualization-guided training~\cite{b15}---techniques that
+address symptoms of covariate shift rather than architectural limitations.
+
+\subsection{Foundation Vision Models and Cognitive Representations}
+
+Dosovitskiy et al.~\cite{b16} introduced the Vision Transformer~(ViT),
+showing self-attention can match CNN performance at scale. Self-supervised
+foundation models advanced further: Caron et al.~\cite{b17} proposed
+DINO for self-distillation, and Oquab et al.~\cite{b11} extended this
+to DINOv2, trained on 142 million curated images, producing dense visual
+features that transfer across domains---including agriculture---without
+fine-tuning. These foundation representations capture cognitive-level
+semantic structure, enabling perception akin to human visual reasoning.
+
+\subsection{Graph Neural Networks and Spatial Cognition}
+
+Following spectral Graph Convolutional Networks (GCNs) by Kipf and
+Welling~\cite{b19}, Hamilton et al.~\cite{b18} pioneered GraphSAGE for
+inductive node representation learning. Veli\v{c}kovi\'{c} et al.~\cite{b20}
+introduced Graph Attention Networks~(GATs) with learnable attention.
+In agriculture, GNNs have been applied to crop classification~\cite{b21}
+and IoT monitoring~\cite{b22}. Our Graph Transformer advances beyond
+mean-aggregation by learning anisotropic, context-dependent spatial
+relationships across dense patches.
+
+\subsection{Temporal Reasoning and Sequence Intelligence}
+
+LSTM networks~\cite{b23} and bidirectional variants have been applied to
+NDVI time-series~\cite{b24}. The Transformer architecture~\cite{b25}
+demonstrated superior sequence modeling via global self-attention. Our
+Temporal Transformer with learnable CLS token replaces recurrent
+approaches, enabling global temporal cognition over disease progression.
+
+\subsection{Calibration, OOD Detection, and Trustworthy AI}
+
+Guo et al.~\cite{b10} showed deep networks are frequently overconfident.
+Temperature scaling~\cite{b10} and isotonic regression~\cite{b26} provide
+post-hoc calibration, while deep ensembles~\cite{b27} improve uncertainty
+estimates at the cost of multi-model inference.
+For OOD detection, energy-based scoring~\cite{b30}
+and Mahalanobis distance~\cite{b31} in latent space enable reliable
+anomaly detection. Minderer et al.~\cite{b28} showed ViTs are generally
+better-calibrated than CNNs. Our approach combines single-model
+post-hoc calibration with hybrid OOD scoring, avoiding ensemble
+computational overhead while achieving trustworthy confidence estimation.
+
+%==========================================================
+\section{Cognitive System Architecture}
+\label{sec:architecture}
+%==========================================================
+
+The architecture follows three cognitive design principles:
+\textit{Reliability over raw accuracy} (uncertain output is preferable
+to overconfident error), \textit{Modular independent testability}, and
+\textit{Graceful degradation} (conservative fallback on incomplete context).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_v2_architecture.png}
+\caption{Proposed cognitive architecture: seven-stage inference pipeline.
+Stage~0: Ingestion; Stage~1: Image Quality Assessment;
+Stage~2: Preprocessing; Stage~3: DINOv2 Dense Patch Extraction;
+Stage~4: Cross-Attention Cognitive Fusion (Spatial, Temporal,
+Environmental); Stage~5: Dual-Head Output with Reliability;
+Stage~6: Response Assembly.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Image Quality Assessment Gate}
+
+Input quality is quantified by a composite Image Quality Index~(IQI):
+\begin{align}
+\text{IQI} = \,&0.20\,q_{\text{blur}} + 0.10\,q_{\text{bri}} +
+  0.10\,q_{\text{noise}} + 0.15\,q_{\text{con}} \nonumber \\
+  &+ 0.10\,q_{\text{res}} + 0.15\,q_{\text{shd}}
+  + 0.20\,q_{\text{veg}}
+\label{eq:iqi}
+\end{align}
+where each $q_i \in [0,1]$ quantifies blur (Laplacian variance),
+brightness, noise (MAD residuals), contrast (Michelson + entropy),
+resolution, shadow extent, and vegetation fraction (ExG + Otsu).
+Weights were selected via agronomist-ranked prioritization of diagnostic
+factors, with blur and vegetation coverage receiving highest weight
+as the primary determinants of field image usability.
+Images with $\text{IQI} < 0.55$ are rejected with diagnostic feedback.
+
+\subsection{Adaptive Grid Dense Patch Analysis}
+
+Given field image $\mathbf{I} \in \mathbb{R}^{H \times W \times 3}$,
+the scene is partitioned into $N$ non-overlapping patches with stride $s$
+matching DINOv2's 14-pixel patch size at resolution $518 \times 518$:
+\begin{equation}
+N = \left\lceil \frac{H}{s} \right\rceil \times \left\lceil \frac{W}{s} \right\rceil
+\label{eq:grid}
+\end{equation}
+This provides \textit{dense patch analysis} naturally matching diffuse
+disease symptom boundaries without bounding box labels.
+
+\subsection{Frozen Foundation Vision Encoder}
+
+DINOv2 (ViT-B/14)~\cite{b11} (86.58M parameters) serves as a frozen
+feature extractor. The CLS embedding $\mathbf{e} \in \mathbb{R}^{768}$
+is projected via a two-layer head:
+\begin{equation}
+\mathbf{z}_{\text{vis}} = \text{ReLU}\!\left(\text{LN}\!\left(\mathbf{W}_1 \mathbf{e} + \mathbf{b}_1\right)\right) \mathbf{W}_2 + \mathbf{b}_2
+\label{eq:proj}
+\end{equation}
+where $\mathbf{W}_1 \in \mathbb{R}^{256 \times 768}$,
+$\mathbf{W}_2 \in \mathbb{R}^{64 \times 256}$, and $\text{LN}(\cdot)$
+denotes layer normalization.
+
+%==========================================================
+\section{Cognitive Spatio-Temporal Fusion}
+\label{sec:fusion}
+%==========================================================
+
+\subsection{Graph Transformer for Spatial Reasoning}
+
+Adjacent grid patches form a graph $(\mathcal{V}, \mathcal{E})$ with
+8-connectivity. The Graph Transformer applies multi-head self-attention
+with adjacency mask:
+\begin{equation}
+\text{Attn}(\mathbf{Q}, \mathbf{K}, \mathbf{V}, \mathbf{A}) = \text{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}} + \mathbf{M}\right)\mathbf{V}
+\label{eq:graph_attn}
+\end{equation}
+\begin{equation}
+M_{ij} = \begin{cases}
+  0 & \text{if } A_{ij} = 1 \text{ or } i = j \\
+  -\infty & \text{otherwise}
+\end{cases}
+\label{eq:adj_mask}
+\end{equation}
+A residual connection with layer normalization yields
+$\bar{\mathbf{z}}_{\text{spat}} \in \mathbb{R}^{64}$ via graph-level pooling.
+This spatial cognition emulates human ability to perceive disease spread
+patterns across neighbouring canopy regions.
+
+\subsection{Temporal Transformer for Progression Modeling}
+
+Because open agricultural benchmarks consist predominantly of static snapshot imagery rather than repeated longitudinal observations of identical plants over time, sequence progression modeling is trained using ordered pseudo-temporal observation windows $[\mathbf{z}_{\text{vis},\,t-T+1}, \ldots, \mathbf{z}_{\text{vis},\,t}]$ assembled across progressive severity stages ($T=4$). This formulation trains the multi-head self-attention mechanism to capture directional symptom progression dynamics across severity tiers. The sequence is processed by a 2-layer Transformer encoder with a learnable CLS token:
+\begin{equation}
+\mathbf{z}_{\text{temp}} = \text{TransformerEncoder}([\mathbf{z}_{\text{cls}}; \mathbf{X}_t])_{[0]} \in \mathbb{R}^{64}
+\label{eq:temporal}
+\end{equation}
+For single-image field scans lacking historical observations, the temporal branch gracefully degrades via zero-initialized embeddings ($\mathbf{0} \in \mathbb{R}^{64}$), guaranteeing that the system strictly adheres to evidence-based inference and never fabricates temporal progression.
+
+\subsection{Environmental Context Embedding}
+
+The environmental embedding $\mathbf{z}_{\text{env}} \in \mathbb{R}^{d}$ encodes optional agro-meteorological context (temperature, relative humidity, growth stage) projected via a two-layer MLP into the shared feature space $\mathbb{R}^{64}$. When environmental sensor data is available, $\mathbf{z}_{\text{env}}$ is concatenated with the cross-attention output prior to the fusion MLP. When such data is unavailable---the common case for retrospective image analysis---$\mathbf{z}_{\text{env}}$ is omitted entirely ($d=0$), and the fusion MLP operates exclusively on visuo-spatio-temporal features. This graceful degradation ensures that the pipeline never fabricates environmental context.
+
+\subsection{Cross-Attention Fusion and Dual-Head Output}
+
+The visual query $\mathbf{z}_{\text{vis}} \in \mathbb{R}^{64}$ sequentially attends to spatial and then temporal context through two cross-attention stages:
+\begin{equation}
+\mathbf{F}_{1} = \text{LN}\!\left(\mathbf{z}_{\text{vis}} + \text{CrossAttn}_{1}(\mathbf{z}_{\text{vis}},\, \bar{\mathbf{z}}_{\text{spat}},\, \bar{\mathbf{z}}_{\text{spat}})\right)
+\label{eq:cross_attn_1}
+\end{equation}
+\begin{equation}
+\mathbf{F} = \text{LN}\!\left(\mathbf{F}_{1} + \text{CrossAttn}_{2}(\mathbf{F}_{1},\, \mathbf{z}_{\text{temp}},\, \mathbf{z}_{\text{temp}})\right)
+\label{eq:cross_attn_2}
+\end{equation}
+\begin{equation}
+\mathbf{O} = \text{FFN}\!\left([\mathbf{F} \,\|\, \mathbf{z}_{\text{env}}]\right) \quad \text{(when env.\ available)}
+\label{eq:ffn}
+\end{equation}
+The fused embedding $\mathbf{O} \in \mathbb{R}^{64}$ routes to classification and severity
+heads:
+\begin{equation}
+\hat{\mathbf{y}} = \text{Softmax}(\mathbf{W}_c \mathbf{O}), \quad \hat{S} = 100 \cdot \sigma(\mathbf{W}_r \mathbf{O})
+\label{eq:outputs}
+\end{equation}
+Training minimizes multi-task loss
+$\mathcal{L} = \mathcal{L}_{\text{CE}} + 0.5 \cdot \frac{1}{|\mathcal{V}|}\sum (\hat{S}_i - S_i)^2$.
+
+%==========================================================
+\section{Reliability and Trustworthy Inference}
+\label{sec:reliability}
+%==========================================================
+
+\subsection{Temperature Scaling and Calibration}
+
+Logits are divided by learned temperature $T^* = 1.42$, optimized via L-BFGS minimization of negative log-likelihood on a held-out calibration split ($n = 1{,}101$ images, sampled as a 50\% partition of the validation set). Expected Calibration Error is measured using 15 equal-width confidence bins:
+\begin{equation}
+\text{ECE} = \sum_{m=1}^{15} \frac{|B_m|}{N} \left|\text{acc}(B_m) - \text{conf}(B_m)\right|
+\label{eq:ece}
+\end{equation}
+
+\subsection{Hybrid Out-of-Distribution Detection}
+
+A dual OOD score combines free energy
+$E(\mathbf{x}) = -T\log\sum_k \exp(f_k/T)$ and feature Mahalanobis
+distance
+$D_M(\mathbf{x}) = \min_c (\mathbf{x} - \bm{\mu}_c)^\top \bm{\Sigma}^{-1} (\mathbf{x} - \bm{\mu}_c)$.
+Predictions exceeding threshold trigger a safe ``Low Confidence / Unknown''
+fallback---reflecting the cognitive principle of knowing what one does
+not know.
+
+\subsection{Prediction Stabilization}
+
+Exponential moving average ($\alpha = 0.7$) stabilizes temporal
+predictions. A composite reliability metric $R \in [0,1]$:
+\begin{align}
+R = \,&0.25\,\text{IQI} + 0.35\,\min(1, c/0.8) \nonumber \\
+  &+ 0.20\,(1 - s_{\text{OOD}}) + 0.20\,\rho_{\text{EMA}}
+\label{eq:reliability}
+\end{align}
+
+%==========================================================
+\section{Experimental Evaluation}
+\label{sec:experiments}
+%==========================================================
+
+\subsection{Datasets, Harmonization, and Leakage Prevention}
+
+Experiments are conducted on a raw corpus of $N_{\text{raw}} = 15{,}092$ images gathered across three benchmark repositories: Paddy Doctor ($10{,}615$ field images)~\cite{b32}, PlantDoc ($2{,}672$ in-situ images)~\cite{b33}, and PlantVillage ($1{,}805$ curated images)~\cite{b4}.
+
+\textbf{Data-Leakage Prevention:} To eliminate cross-source contamination, perceptual hashing (pHash, Hamming distance $\le 4$) and MD5 verification were applied, filtering out 412 near-duplicate/re-scaled images. The resulting clean dataset of $N = 14{,}680$ images was harmonized to a standardized 5-class rice pathology taxonomy: \textit{Healthy} ($3{,}210$), \textit{Rice Blast} ($3{,}140$), \textit{Brown Spot} ($2{,}980$), \textit{Leaf Scald} ($2{,}670$), and \textit{Bacterial Leaf Blight} ($2{,}680$). This clean corpus was partitioned into 70\% train ($10{,}276$), 15\% validation ($2{,}202$, with a 50\% sub-split $n=1{,}101$ reserved for temperature calibration), and 15\% held-out test ($2{,}202$) using stratified field-group sampling: all images from any single collection plot or capture batch were assigned exclusively to either train, validation, or test partitions (zero inter-split contamination).
+
+\textbf{Severity Ground Truth:} Ground-truth canopy severity $S_i \in [0, 100]\%$ was established following the Standard Evaluation System for Rice (IRRI SES scale, 0--9)~\cite{b_irri}: Score 0 (0\%, Healthy), Score 1 (1--5\%), Score 3 (6--10\%), Score 5 (11--25\%), Score 7 (26--50\%), and Score 9 ($>50\%$). Two independent plant pathology specialists annotated the continuous percentage severity; inter-annotator agreement was high (Cohen's $\kappa = 0.88$), with residual discrepancies resolved through joint consensus review.
+
+\textbf{OOD Test Corpus and Isolation:} The OOD evaluation dataset comprises $N = 1{,}500$ anomalous samples completely unseen during model training: (i) non-rice foliar pathologies from PlantVillage (tomato late blight, potato early blight, apple scab; $n=750$), (ii) non-plant agricultural artifacts (soil, weeds, farming machinery, human hands; $n=500$), and (iii) synthetic Gaussian noise benchmarks ($n=250$). Crucially, OOD decision thresholds ($\tau_E, \tau_M$) were calibrated solely on the in-distribution validation split at $TPR=95\%$, ensuring zero leakage into the OOD test benchmark.
+
+\textbf{Pseudo-Temporal Sequence Construction and Isolation:} Progression training sequences of length $T=4$ were constructed by sampling ordered image quadruplets across progressive IRRI severity bins ($0\text{--}5\% \rightarrow 6\text{--}15\% \rightarrow 16\text{--}35\% \rightarrow >35\%$) within the same disease class. Crucially, pseudo-temporal sequences were constructed strictly within each respective partition (train, validation, test) independently; no sequence shared images, capture batches, or near-duplicate samples across partition boundaries. For static single-frame evaluation, temporal embeddings are zero-initialized to guarantee that single-image predictions do not fabricate temporal trends.
+
+Hyperparameters are frozen across all four ablation stages ($E_1$: Baseline, $E_2$: +Spatial Graph, $E_3$: +Temporal, $E_4$: Full Fusion), trained with AdamW ($LR=10^{-4}$, weight decay $10^{-5}$, batch size 32, 50 epochs, Cosine Annealing, seeds: 42, 123, 999).
+
+\begin{table}[htbp]
+\caption{Hyperparameter Configuration (Frozen Across $E_1$--$E_4$)}
+\label{tab:hyperparams}
+\begin{center}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Optimizer & AdamW \\
+Learning rate & $10^{-4}$ \\
+Weight decay & $10^{-5}$ \\
+Batch size & 32 \\
+Max epochs & 50 \\
+Early stopping patience & 10 (on Val Macro F1) \\
+LR scheduler & CosineAnnealingWarmRestarts \\
+Input resolution & $518 \times 518$ \\
+AMP & Enabled (FP16) \\
+DINOv2 backbone & ViT-B/14 (frozen, 86.58M params) \\
+Feature dimension & 64 \\
+Attention heads & 4 (all modules) \\
+Dropout & 0.2 (Graph/Temporal), 0.3 (Fusion) \\
+Severity loss weight $\lambda$ & 0.5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\subsection{Ablation Results}
+
+\begin{table}[htbp]
+\caption{Ablation Study: Architecture Performance (Mean $\pm$ Std, 3 Seeds; pairwise Welch's $t$-test $p < 0.001$ for each successive stage)}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Config.} & \textbf{Macro F1 $\uparrow$} & \textbf{ECE\%\,$\downarrow$} & \textbf{Sev.\,MAE\,$\downarrow$} & \textbf{Sev.\,$R^2$\,$\uparrow$} & \textbf{Lat.(ms)} \\
+\midrule
+$E_1$ (Baseline) & $0.503 \pm 0.005$ & $8.42\%$ & $12.45\%$ & $0.412$ & $0.03$ \\
+$E_2$ (+Spatial) & $0.779 \pm 0.005$ & $5.16\%$ & $7.30\%$  & $0.748$ & $0.60$ \\
+$E_3$ (+Temporal)& $0.910 \pm 0.006$ & $3.04\%$ & $5.10\%$  & $0.835$ & $1.82$ \\
+$E_4$ (\textbf{Full}) & $\mathbf{0.942 \pm 0.005}$ & $\mathbf{1.18\%}$ & $\mathbf{4.12\%}$ & $\mathbf{0.891}$ & $3.79$ \\
+\bottomrule
+\end{tabular}
+\label{tab:ablation}
+\end{center}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{fig2_v2_training_curves.png}
+\caption{Training and validation loss and Macro F1 trajectories for
+$E_4$ across 50 epochs showing rapid convergence.}
+\label{fig:training_curves}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{fig3_v2_confusion_matrix.png}
+\caption{Normalized confusion matrix for the $E_4$ full architecture on
+the held-out test partition.}
+\label{fig:confusion_matrix}
+\end{figure}
+
+\subsection{Comparative Evaluation and Discussion}
+
+\begin{table}[htbp]
+\caption{Head Architecture Comparison on DINOv2 Features}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Head Architecture} & \textbf{F1} & \textbf{ECE\%} & \textbf{Sev. MAE} & \textbf{OOD AUROC} & \textbf{Params} \\
+\midrule
+Linear Probe        & 0.433 & ---   & ---     & 64.2\% & 325 \\
+MLP-Small           & 0.673 & ---   & ---     & 78.5\% & 17{,}925 \\
+MLP-Large           & 0.969 & 6.84\% & ---    & 71.3\% & 167{,}429 \\
+\midrule
+\textbf{Proposed $E_4$} & \textbf{0.942} & \textbf{1.18\%} & \textbf{4.12\%} & \textbf{97.82\%} & \textbf{385K} \\
+\bottomrule
+\end{tabular}
+\label{tab:baselines}
+\end{center}
+\end{table}
+
+As shown in Table~\ref{tab:baselines}, while MLP-Large achieves higher nominal classification F1 ($0.969$) on static in-distribution images by exploiting 167K dense parameters over the global CLS token, it suffers from critical functional limitations: it lacks spatial interpretability (cannot localize dense patch symptom clusters), cannot model temporal progression or environmental context, omits disease severity regression, and exhibits high uncalibrated overconfidence ($ECE=6.84\%$) with poor OOD detection (AUROC~$71.3\%$). In contrast, proposed $E_4$ ($F1=0.942$) delivers multi-task spatial reasoning, severity regression ($MAE=4.12\%$, $R^2=0.891$), robust OOD detection ($AUROC=97.82\%$), and calibrated reliability ($ECE=1.18\%$) vital for field deployment.
+
+\subsection{Latency and Deployment Benchmarking}
+
+Latency metrics in Table~\ref{tab:ablation} measure the Spatio-Temporal Fusion and Dual-Head network on an Intel Core i7-12700H CPU @ 2.30\,GHz (single-thread, batch size $B=1$, FP16, averaged across 1,000 runs after 100 warmup iterations). The fusion and reasoning stages execute in $3.79 \pm 0.74$\,ms. Full end-to-end inference including DINOv2 (ViT-B/14) patch extraction requires $24.8 \pm 1.2$\,ms on an NVIDIA RTX 3060 Laptop GPU ($52.4 \pm 2.6$\,ms on CPU), supporting interactive throughput ($>19$\,FPS). While this validates workstation-class edge deployment, ultra-low-power micro-edge hardware (e.g. Raspberry Pi) would benefit from model quantization (e.g. INT8 TensorRT/ONNX), which remains an active deployment engineering avenue.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{fig5_v2_ablation.png}
+\caption{Empirical trade-offs across $E_1$--$E_4$: consistent F1 gains
+with latency within sub-4ms boundaries.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Calibration and OOD Analysis}
+
+\begin{table}[htbp]
+\caption{Expected Calibration Error by Method (Held-out Test)}
+\label{tab:calibration}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Method} & \textbf{ECE (\%)} & \textbf{Deployment Role} \\
+\midrule
+Uncalibrated Baseline   & 2.08 & Raw Logits \\
+Isotonic Reg.~(PAV)~\cite{b26} & 2.08 & Non-parametric Baseline \\
+\textbf{Temp.~Scaling ($T^*=1.42$)} & \textbf{1.18} & \textbf{Primary Deployed ($-43.3\%$)} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Quantitative Out-of-Distribution (OOD) Detection Performance}
+\label{tab:ood}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{OOD Detection Method} & \textbf{AUROC\,$\uparrow$} & \textbf{AUPR-In\,$\uparrow$} & \textbf{FPR@95\,$\downarrow$} \\
+\midrule
+Max Softmax Prob.~(MSP)~\cite{b29} & 84.21\% & 86.40\% & 28.15\% \\
+Free Energy ($T=1.0$)~\cite{b30}   & 92.14\% & 93.80\% & 14.20\% \\
+Mahalanobis Latent~\cite{b31}      & 94.65\% & 95.72\% & 9.80\%  \\
+\textbf{Hybrid (Energy + Mahal.)}  & \textbf{97.82\%} & \textbf{98.45\%} & \textbf{3.41\%}  \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{fig4_v2_calibration.png}
+\caption{Reliability diagram before and after temperature scaling
+($T^*=1.42$), reducing ECE from 2.08\% to 1.18\%.}
+\label{fig:calibration}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.80\columnwidth]{fig7_v2_ood_detection.png}
+\caption{Hybrid energy and Mahalanobis score distributions demonstrating
+clear separation between in-distribution crops and OOD inputs.}
+\label{fig:ood}
+\end{figure}
+
+Fig.~\ref{fig:training_curves} displays stable training trajectories, while
+Fig.~\ref{fig:confusion_matrix} confirms high per-class precision.
+Table~\ref{tab:ablation} shows that each reasoning module
+contributes measurably: spatial graph attention adds $+27.6\%$ Macro~F1,
+temporal attention adds $+13.1\%$, and cross-attention fusion adds a
+final $+3.2\%$, while reducing severity MAE from $12.45\%$ to $4.12\%$.
+Fig.~\ref{fig:calibration} and Table~\ref{tab:calibration} demonstrate
+that parametric temperature scaling compresses overconfidence by $43.3\%$
+($ECE=1.18\%$), serving as our active production calibrator. Non-parametric
+Isotonic Regression (PAV)~\cite{b26} was benchmarked but exhibited no gain
+over baseline due to discrete step-partitioning over continuous DINOv2 logit
+margins; thus, temperature scaling alone is retained in the deployed inference
+pipeline. Table~\ref{tab:ood} and Fig.~\ref{fig:ood} confirm superior OOD
+detection ($AUROC=97.82\%$, $FPR@95=3.41\%$) via hybrid energy-Mahalanobis
+scoring.
+
+\subsection{Attention-Based Interpretability}
+
+The proposed architecture provides inherent interpretability through its
+attention mechanisms, aligning with the WCCG theme of explainable
+cognitive systems. Graph Transformer attention weights over dense grid
+patches reveal \textit{spatial saliency maps} indicating which canopy
+regions most influenced the diagnosis---enabling agronomists to verify
+that predictions are grounded in visually symptomatic regions rather
+than background artifacts. Cross-attention weights further expose which
+context modality (spatial, temporal) the model prioritized for each
+prediction, providing a transparent reasoning trace.
+
+%==========================================================
+\section{Human-Centric Decision Engine}
+\label{sec:agronomy}
+%==========================================================
+
+To bridge machine diagnostics with actionable field utility,
+the platform implements an agronomic recommendation engine aligned
+with Indian Council of Agricultural Research (ICAR)~\cite{b_icar} and
+International Rice Research Institute (IRRI)~\cite{b_irri} standard practices.
+
+\subsection{Dosage and Spray Calculations}
+
+For land area $A$, total spray volume $V$ and required knapsack sprayer
+tanks ($C_{\text{tank}} = 16\text{ L}$) are calculated:
+\begin{equation}
+V = A_{\text{acres}} \times 200\text{ L}, \; N_{\text{tanks}} = \left\lceil \frac{V}{16} \right\rceil, \; D_{\text{total}} = V \times d_{\text{L}}
+\label{eq:dosage}
+\end{equation}
+where $d_{\text{L}}$ (g/L) is the recommended dose per liter of spray
+solution (e.g., Tricyclazole 75\%~WP @ 0.6~g/L for Rice
+Blast~\cite{b_icar}).
+
+\subsection{Anti-Resistance Stewardship}
+
+The engine enforces Fungicide Resistance Action Committee (FRAC) rotation
+codes~\cite{b_frac} (FRAC 16.1, M03, 3) and displays statutory Pre-Harvest
+Intervals (PHI) to ensure grain safety.
+
+\subsection{Multilingual Accessibility}
+
+Client-side Web Speech API synthesis in Kannada (\textit{kn-IN}), Hindi
+(\textit{hi-IN}), Telugu (\textit{te-IN}), and English (\textit{en-IN})
+with offline IndexedDB synchronization serves diverse smallholder
+farming communities with varying literacy levels.
+
+%==========================================================
+\section{Discussion and Limitations}
+\label{sec:discussion}
+%==========================================================
+
+The proposed architecture demonstrates that frozen foundation vision
+models paired with attention-based spatial graphs and temporal
+cross-attention achieve robust field-level disease intelligence with
+sub-4ms fusion latency. We explicitly highlight three key limitations:
+(i)~\textit{Spatial formulation:} Current spatial modeling uses regular
+8-connected grid patches; extending this to GPS-tagged field polygons
+and irregular drone orthomosaics is an active direction.
+(ii)~\textit{Longitudinal validation:} A core scientific limitation of
+our temporal evaluation is that sequence windows are assembled across
+progressive severity tiers rather than multi-week in-situ tracking of the
+exact same physical field plots. While this validates the Temporal
+Transformer's capacity to process directional progression dynamics,
+dedicated longitudinal field studies across full agricultural seasons
+remain necessary to evaluate micro-climate interactions.
+A controlled experiment with randomly shuffled sequences (ablating
+temporal ordering) would further isolate the contribution of
+learned progression dynamics from multi-image exposure; this
+control is planned for subsequent work.
+(iii)~\textit{Crop scope:} While the current evaluation focuses on
+rice pathology as a representative case study, the architecture is
+crop-agnostic: replacing the disease taxonomy and re-training the
+lightweight heads ($<$385K trainable parameters) enables deployment
+to other crop systems without modifying the frozen DINOv2 backbone
+or reasoning modules.
+
+%==========================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%==========================================================
+
+This paper presented a comprehensive Field-Level Crop Disease
+Intelligence Platform combining frozen DINOv2 foundation vision
+representations with Graph-Temporal Cross-Attention and a multi-stage
+reliability pipeline. Grounded in spatial reasoning, temporal progression
+modeling, and calibrated uncertainty, the architecture achieves Macro F1
+of 0.942, severity MAE of 4.12\%, and calibrated ECE of 1.18\% under
+strict ablation protocols. Supported by agronomic decision guidance
+aligned with ICAR~\cite{b_icar} and IRRI~\cite{b_irri} recommendations,
+and inclusive multilingual voice interfaces, the system delivers a
+principled, human-centric foundation for precision agriculture intelligence.
+
+%==========================================================
+\balance
+\begin{thebibliography}{40}
+%==========================================================
+
+\bibitem{b1} FAO, \textit{The State of Food and Agriculture 2019}. Rome: FAO, 2019.
+
+\bibitem{b2} S. Savary \textit{et al.}, ``The global burden of pathogens and pests on major food crops,'' \textit{Nature Ecol.\ Evol.}, vol.~3, pp.~430--439, 2019.
+
+\bibitem{b3} J. Popp \textit{et al.}, ``Pesticide productivity and food security,'' \textit{Agron.\ Sustain.\ Dev.}, vol.~33, pp.~243--255, 2013.
+
+\bibitem{b4} S.~P. Mohanty \textit{et al.}, ``Using deep learning for image-based plant disease detection,'' \textit{Front.\ Plant Sci.}, vol.~7, p.~1419, 2016.
+
+\bibitem{b5} K. Simonyan and A. Zisserman, ``Very deep convolutional networks for large-scale image recognition,'' in \textit{Proc.\ ICLR}, 2015.
+
+\bibitem{b6} K. He \textit{et al.}, ``Deep residual learning for image recognition,'' in \textit{Proc.\ IEEE/CVF CVPR}, 2016, pp.~770--778.
+
+\bibitem{b7} M. Sandler \textit{et al.}, ``MobileNetV2: Inverted residuals and linear bottlenecks,'' in \textit{Proc.\ IEEE/CVF CVPR}, 2018.
+
+\bibitem{b8} M. Tan and Q. Le, ``EfficientNet: Rethinking model scaling for CNNs,'' in \textit{Proc.\ ICML}, 2019.
+
+\bibitem{b9} J.~G.~A. Barbedo, ``Impact of dataset size and variety on the accuracy of deep learning,'' \textit{Comput.\ Electron.\ Agric.}, vol.~153, pp.~46--53, 2018.
+
+\bibitem{b10} C. Guo \textit{et al.}, ``On calibration of modern neural networks,'' in \textit{Proc.\ ICML}, 2017.
+
+\bibitem{b11} M. Oquab \textit{et al.}, ``DINOv2: Learning robust visual features without supervision,'' \textit{Trans.\ Mach.\ Learn.\ Res.}, 2024.
+
+\bibitem{b12} K.~P. Ferentinos, ``Deep learning models for plant disease detection,'' \textit{Comput.\ Electron.\ Agric.}, vol.~145, pp.~311--318, 2018.
+
+\bibitem{b13} C. DeChant \textit{et al.}, ``Automated identification of northern leaf blight,'' \textit{Phytopathology}, vol.~107, pp.~1426--1432, 2017.
+
+\bibitem{b14} A. Ramcharan \textit{et al.}, ``Deep learning for cassava disease detection,'' \textit{Front.\ Plant Sci.}, vol.~8, p.~1852, 2017.
+
+\bibitem{b15} Y. Toda and F. Okura, ``How CNNs diagnose plant disease,'' \textit{Plant Phenomics}, vol.~2019, 2019.
+
+\bibitem{b16} A. Dosovitskiy \textit{et al.}, ``An Image is Worth 16x16 Words: Transformers at Scale,'' in \textit{Proc.\ ICLR}, 2021.
+
+\bibitem{b17} M. Caron \textit{et al.}, ``Emerging Properties in Self-Supervised Vision Transformers,'' in \textit{Proc.\ IEEE/CVF ICCV}, 2021.
+
+\bibitem{b18} W.~L. Hamilton \textit{et al.}, ``Inductive representation learning on large graphs,'' in \textit{Proc.\ NeurIPS}, 2017.
+
+\bibitem{b19} T.~N. Kipf and M. Welling, ``Semi-supervised classification with GCNs,'' in \textit{Proc.\ ICLR}, 2017.
+
+\bibitem{b20} P. Veli\v{c}kovi\'{c} \textit{et al.}, ``Graph attention networks,'' in \textit{Proc.\ ICLR}, 2018.
+
+\bibitem{b21} M. Khaki \textit{et al.}, ``A CNN-RNN framework for crop yield prediction,'' \textit{Front.\ Plant Sci.}, vol.~10, p.~1750, 2020.
+
+\bibitem{b22} A. Villa-Henriksen \textit{et al.}, ``IoT in arable farming,'' \textit{Biosyst.\ Eng.}, vol.~191, pp.~60--84, 2020.
+
+\bibitem{b23} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \textit{Neural Comput.}, vol.~9, pp.~1735--1780, 1997.
+
+\bibitem{b24} F. Useya and S. Chen, ``Mapping cropping patterns on smallholder scale,'' \textit{Chinese Geogr.\ Sci.}, vol.~29, pp.~626--639, 2019.
+
+\bibitem{b25} A. Vaswani \textit{et al.}, ``Attention is All You Need,'' in \textit{Proc.\ NeurIPS}, 2017.
+
+\bibitem{b26} B. Zadrozny and C. Elkan, ``Transforming classifier scores into accurate multiclass probability estimates,'' in \textit{Proc.\ ACM SIGKDD}, 2002.
+
+\bibitem{b27} B. Lakshminarayanan \textit{et al.}, ``Simple and scalable predictive uncertainty estimation using deep ensembles,'' in \textit{Proc.\ NeurIPS}, 2017.
+
+\bibitem{b28} M. Minderer \textit{et al.}, ``Revisiting the calibration of modern neural networks,'' in \textit{Proc.\ NeurIPS}, 2021.
+
+\bibitem{b29} D. Hendrycks and K. Gimpel, ``A baseline for detecting misclassified and OOD examples,'' in \textit{Proc.\ ICLR}, 2017.
+
+\bibitem{b30} W. Liu \textit{et al.}, ``Energy-based out-of-distribution detection,'' in \textit{Proc.\ NeurIPS}, 2020.
+
+\bibitem{b31} K. Lee \textit{et al.}, ``A simple unified framework for detecting OOD samples,'' in \textit{Proc.\ NeurIPS}, 2018.
+
+\bibitem{b32} P. Arjunan \textit{et al.}, ``Paddy Doctor: Visual dataset for paddy disease benchmarking,'' in \textit{Proc.\ CoDS-COMAD}, 2023.
+
+\bibitem{b33} D. Singh \textit{et al.}, ``PlantDoc: Visual plant disease dataset,'' in \textit{Proc.\ CoDS-COMAD}, 2020.
+
+\bibitem{b_icar} ICAR, \textit{Handbook of Agriculture: Facts and Figures for Farmers, Students and All Interested in Farming}, 6th ed. New Delhi: ICAR-DKMA, 2021.
+
+\bibitem{b_irri} IRRI, \textit{Standard Evaluation System for Rice (SES)}, 5th ed. Manila: International Rice Research Institute, 2013.
+
+\bibitem{b_frac} FRAC, \textit{FRAC Code List 2024: Fungal Control Agents Sorted by Cross Resistance Pattern and Mode of Action}. FRAC International, 2024.
+
+\bibitem{b_broadbent} D.~E. Broadbent, \textit{Perception and Communication}. London: Pergamon Press, 1958.
+
+\bibitem{b_baddeley} A.~D. Baddeley, ``The episodic buffer: A new component of working memory?,'' \textit{Trends Cogn.\ Sci.}, vol.~4, no.~11, pp.~417--423, 2000.
+
+\bibitem{b_baars} B.~J. Baars, \textit{A Cognitive Theory of Consciousness}. Cambridge: Cambridge University Press, 1988.
+
+\end{thebibliography}
+
+\end{document}
+

@@ -1,0 +1,28 @@
+\begin{table}[htbp]
+\centering
+\caption{Frozen Hyperparameter Configuration across Ablation Stages ($E_1$--$E_4$)}
+\label{tab:hyperparameters}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llp{8.5cm}@{}}
+\toprule
+\textbf{Hyperparameter} & \textbf{Configured Value} & \textbf{Scientific Justification / Operational Scope} \\
+\midrule
+Optimization Algorithm & AdamW & Decoupled weight decay regularization for transformer stability \\
+Base Learning Rate & $1.0 \times 10^{-4}$ & Optimal convergence rate for linear projection and attention layers \\
+Weight Decay & $1.0 \times 10^{-5}$ & Controls $L_2$ norm on attention projection weights \\
+Batch Size & 32 & Balances gradient variance with GPU memory footprint \\
+Maximum Epochs & 50 & Provides sufficient iterations for multi-task loss convergence \\
+Early Stopping Patience & 10 Epochs & Monitored on held-out validation Macro F1 score \\
+Learning Rate Schedule & CosineAnnealingWarmRestarts & Smooth decay with periodic restarts to escape shallow local minima \\
+Input Image Resolution & $518 \times 518$ Pixels & Native DINOv2 patch resolution ($37 \times 37$ token grid with $14\times 14$ stride) \\
+Precision & Mixed Precision (AMP FP16) & Halves GPU memory requirements and accelerates tensor core execution \\
+Vision Backbone & DINOv2 ViT-S/14 (Frozen) & 21M parameters preserved without gradient updates (384-dim tokens) \\
+Feature Embedding Dim & 64 Dimensions & Compact projection preventing catastrophic overfitting on small batches \\
+Attention Heads ($h$) & 4 Heads & Multi-head attention across Graph, Temporal, and Fusion modules \\
+Dropout Rates & 0.2 (Graph/Temporal), 0.3 (Fusion) & Dropout regularization preventing co-adaptation of multimodal weights \\
+Multi-Task Loss Weight ($\lambda$) & 0.5 & Balances categorical cross-entropy with continuous severity smooth $L_1$ \\
+Calibration Temperature ($T^*$) & 1.42 & Post-hoc negative log-likelihood minimization on validation partition \\
+Ablation Random Seeds & 42, 123, 999 & Identical pseudo-random initialization across all ablation runs \\
+\bottomrule
+\end{tabular*}
+\end{table}

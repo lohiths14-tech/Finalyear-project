@@ -1,0 +1,48 @@
+{
+  "dashboard": {
+    "title": "AgriPulse Overview",
+    "uid": "agrivision",
+    "panels": [
+      {
+        "title": "HTTP Request Rate",
+        "type": "graph",
+        "targets": [
+          {"expr": "sum(rate(agrivision_http_requests_total[5m])) by (endpoint)"}
+        ],
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "title": "Inference Latency P95",
+        "type": "graph",
+        "targets": [
+          {"expr": "histogram_quantile(0.95, rate(agrivision_inference_duration_seconds_bucket[5m]))"}
+        ],
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}
+      },
+      {
+        "title": "Model Confidence Score",
+        "type": "gauge",
+        "targets": [
+          {"expr": "agrivision_model_confidence"}
+        ],
+        "gridPos": {"x": 0, "y": 8, "w": 8, "h": 6}
+      },
+      {
+        "title": "Offline Queue Size",
+        "type": "stat",
+        "targets": [
+          {"expr": "agrivision_offline_queue_size"}
+        ],
+        "gridPos": {"x": 8, "y": 8, "w": 8, "h": 6}
+      },
+      {
+        "title": "Inference by Disease",
+        "type": "piechart",
+        "targets": [
+          {"expr": "sum(rate(agrivision_inference_total[1h])) by (disease)"}
+        ],
+        "gridPos": {"x": 16, "y": 8, "w": 8, "h": 6}
+      }
+    ]
+  }
+}

@@ -68,3 +68,9 @@ pyyaml
 opentelemetry-api
 opentelemetry-sdk
 opentelemetry-instrumentation-fastapi
+
+# > 10/10 Improvements
+workbox-build  # PWA service worker bundling
+python-json-logger  # Structured JSON logging
+mutmut  # Mutation testing
+locust  # Load testing

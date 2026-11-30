@@ -74,3 +74,24 @@ logs/
 # Secrets — never commit
 .env.secrets
 
+# Large binary documents — use releases or cloud storage instead
+*.pdf
+*.docx
+*.h5
+*.pt
+*.pkl
+*.bin
+*.weights
+model_weights/
+elsarticle/
+springer_kit/
+survey/
+AgriPulse_Submission_Package/
+Patent_Package/
+scratch_ehr/
+WCCG\ 2026/
+Definitions/
+report/
+report_latex/
+report_latex_backup_original/
+

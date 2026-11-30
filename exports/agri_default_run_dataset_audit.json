@@ -1,0 +1,35 @@
+{
+    "dataset_names": [
+        "paddy_doctor",
+        "plant_village",
+        "plantdoc",
+        "uav_rice_field"
+    ],
+    "image_counts": {
+        "paddy_doctor": 4901,
+        "plant_village": 0,
+        "plantdoc": 0,
+        "uav_rice_field": 0
+    },
+    "duplicates_removed": 4991,
+    "cleaning_date": "2026-08-01T20:11:36.288799",
+    "class_mapping": {
+        "healthy": "Healthy",
+        "normal": "Healthy",
+        "rice blast": "Rice Blast (Magnaporthe oryzae)",
+        "blast": "Rice Blast (Magnaporthe oryzae)",
+        "rice_blast": "Rice Blast (Magnaporthe oryzae)",
+        "brown spot": "Brown Spot (Bipolaris oryzae)",
+        "brown_spot": "Brown Spot (Bipolaris oryzae)",
+        "rice brown spot": "Brown Spot (Bipolaris oryzae)",
+        "leaf scald": "Leaf Scald (Gerlachia oryzae)",
+        "rice leaf scald": "Leaf Scald (Gerlachia oryzae)",
+        "bacterial blight": "Bacterial Blight (Xanthomonas oryzicola)",
+        "bacterial_leaf_blight": "Bacterial Blight (Xanthomonas oryzicola)",
+        "hispa": "Unknown",
+        "tungro": "Unknown",
+        "dead heart": "Unknown"
+    },
+    "preprocessing_version": "1.0",
+    "pseudo_severity_enabled": false
+}

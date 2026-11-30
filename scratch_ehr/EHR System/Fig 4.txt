@@ -1,0 +1,42 @@
+@startuml
+!define MODULE class
+
+package "Translation Module (401)" {
+    MODULE "Language Translation Engine (402)" as LTE {
+        :Utilize machine learning algorithms;
+        :Support neural network-based translation;
+    }
+
+    MODULE "Kannada Translation (403)" as KT {
+        :Apply natural language processing for Kannada;
+        :Use region-specific linguistic databases;
+    }
+
+    MODULE "English Translation (404)" as ET {
+        :Incorporate context-aware translation models;
+        :Utilize extensive English language corpora;
+    }
+
+    MODULE "Language Expansion Interface (405)" as LEI {
+        :Dynamic language model adaptation;
+        :Incorporate new languages via machine learning training;
+    }
+
+    MODULE "Contextual Language Processing (406)" as CLP {
+        :Analyze syntactic and semantic context;
+        :Handle idiomatic expressions and cultural nuances;
+    }
+
+    MODULE "Translation Quality Assurance (407)" as TQA {
+        :Continuous learning from user corrections;
+        :Automatic update of language models;
+    }
+
+    LTE -down-> KT : Kannada data
+    LTE -down-> ET : English data
+    LTE -down-> LEI : expandable language data
+    LTE -down-> CLP : contextual data
+    CLP -down-> TQA : feedback loop
+}
+
+@enduml

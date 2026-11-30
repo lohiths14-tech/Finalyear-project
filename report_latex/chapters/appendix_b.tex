@@ -1,0 +1,70 @@
+% ===================================================================
+% APPENDIX B: SUSTAINABLE DEVELOPMENT GOALS (SDGs) ADDRESSED
+% ===================================================================
+
+\chapter{Sustainable Development Goals (SDGs) Addressed}
+\label{app:sdgs}
+
+The United Nations 2030 Agenda for Sustainable Development provides a shared blueprint for global peace, prosperity, and ecological stewardship through 17 Sustainable Development Goals (SDGs). Precision agriculture, artificial intelligence, and responsible agrochemical stewardship represent vital instruments in achieving these global milestones. The developed platform directly contributes to five key SDGs, as detailed below.
+
+% -------------------------------------------------------------------
+\section{Detailed SDG Mapping and Technical Justification}
+% -------------------------------------------------------------------
+
+\subsection{SDG 2: Zero Hunger (Target 2.4)}
+\textbf{Target 2.4:} \textit{"By 2030, ensure sustainable food production systems and implement resilient agricultural practices that increase productivity and production, that help maintain ecosystems, that strengthen capacity for adaptation to climate change, extreme weather, drought, flooding and other disasters and that progressively improve land and soil quality."}
+
+\paragraph{Project Contribution and Justification:}
+Fungal and bacterial crop pathogens inflict staggering annual yield losses ranging between $20\%$ and $40\%$ across staple food crops worldwide. In staple rice cultivation, unchecked Rice Blast and Bacterial Blight epidemics routinely trigger catastrophic field lodging and total panicle sterility. The platform empowers smallholder farming communities with early, in-situ, calibrated disease identification. By localizing foliar infection hotspots at the tillering stage before broad canopy propagation occurs, farmers can implement targeted containment interventions, directly preserving cereal yields, mitigating crop harvest volatility, and reinforcing regional food security.
+
+\subsection{SDG 9: Industry, Innovation, and Infrastructure (Target 9.5)}
+\textbf{Target 9.5:} \textit{"Enhance scientific research, upgrade the technological capabilities of industrial sectors in all countries, in particular developing countries, including, by 2030, encouraging innovation and substantially increasing the number of research and development workers per 1 million people and public and private research and development spending."}
+
+\paragraph{Project Contribution and Justification:}
+The system exemplifies technological innovation by pioneering the transition from basic leaf classifiers to holistic, field-level crop pathology intelligence. By harmonizing frozen self-supervised foundation vision transformers (DINOv2), topological Graph Transformers over 8-connectivity Moore neighborhoods, temporal progression modeling, and multi-stage post-inference reliability calibration, the platform creates an advanced research asset that bridges the gap between state-of-the-art computer vision and real-world agricultural engineering. Furthermore, the complete system is optimized for real-time edge execution ($3.79\text{ ms}$ latency), bringing state-of-the-art AI infrastructure directly to resource-constrained agricultural settings.
+
+\subsection{SDG 12: Responsible Consumption and Production (Target 12.4)}
+\textbf{Target 12.4:} \textit{"By 2020, achieve the environmentally sound management of chemicals and all wastes throughout their life cycle, in accordance with agreed international frameworks, and significantly reduce their release to air, water and soil in order to minimize their adverse impacts on human health and the environment."}
+
+\paragraph{Project Contribution and Justification:}
+Conventional farming practices rely heavily on calendar-based prophylactic spraying or indiscriminate blanket chemical broadcasting across entire acreages, even when pathogens are localized to small foliar clusters. This excessive pesticide usage accelerates chemical runoff, contaminates rural drinking water aquifers, harms non-target beneficial pollinators, and drives rapid fungicide resistance. The platform directly eliminates blanket spraying through its spatial grid containment engine, establishing 3-to-5 meter barrier buffers around detected hotspots and recommending targeted spot-spraying. This approach reduces overall agrochemical volume by $60\text{--}80\%$. In addition, the system enforces ICAR/IRRI Pre-Harvest Intervals (PHI) and FRAC anti-resistance mode-of-action rotations, safeguarding consumer food safety and agricultural workers' health.
+
+\subsection{SDG 13: Climate Action (Target 13.1)}
+\textbf{Target 13.1:} \textit{"Strengthen resilience and adaptive capacity to climate-related hazards and natural disasters in all countries."}
+
+\paragraph{Project Contribution and Justification:}
+Anthropogenic climate change accelerates crop disease frequency and alters micro-climatic pest vectors through erratic rainfall distributions and unseasonal humidity spikes. By integrating environmental covariates (temperature, relative humidity, canopy wetness duration) into its agronomic reasoning pipeline, the platform equips smallholder farming systems with climate-adaptive pest intelligence, enabling early warnings before weather-driven pathogen explosions materialize.
+
+\subsection{SDG 15: Life on Land (Target 15.5)}
+\textbf{Target 15.5:} \textit{"Take urgent and significant action to reduce the degradation of natural habitats, halt the loss of biodiversity and, by 2020, protect and prevent the extinction of threatened species."}
+
+\paragraph{Project Contribution and Justification:}
+Excessive agrochemical application severely degrades soil microbiomes, depletes mycorrhizal fungi, and poisons earthworm populations essential for organic soil vitality. By drastically curbing synthetic fungicide runoff through precise mathematical knapsack dilution calculations and localized spot containment, the platform preserves soil microbiological biodiversity and halts agro-ecological habitat degradation.
+
+\newpage
+% -------------------------------------------------------------------
+\section{Summary Alignment Matrix}
+% -------------------------------------------------------------------
+Table~\ref{tab:app_sdg_matrix} synthesizes the direct mapping between architectural features and the relevant UN Sustainable Development Goals.
+
+\vspace{0.4cm}
+% -------------------------------------------------------------------
+\begin{table}[H]
+\centering
+\caption{Sustainable Development Goals (SDGs) Compliance Matrix}
+\label{tab:app_sdg_matrix}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lp{3.8cm}p{5.0cm}p{4.5cm}}
+\toprule
+\textbf{Goal} & \textbf{Core Target} & \textbf{Neural / Algorithmic Feature} & \textbf{Direct Agronomic Impact} \\
+\midrule
+\textbf{SDG 2} & \raggedright Target 2.4: Sustainable Food Production & \raggedright Dual-head pathology classification and continuous canopy severity regression & Early pathogen containment, yield preservation, food security \\[2pt]
+\textbf{SDG 9} & \raggedright Target 9.5: Enhance Scientific Research & \raggedright Frozen DINOv2 backbone, Graph Transformer, Multimodal fusion & Technological advancement, parameter-efficient edge AI \\[2pt]
+\textbf{SDG 12} & \raggedright Target 12.4: Sound Management of Chemicals & \raggedright Adaptive grid spot-spraying buffer calculation, ICAR knapsack dilution & $60\text{--}80\%$ chemical reduction, FRAC resistance mitigation \\[2pt]
+\textbf{SDG 13} & \raggedright Target 13.1: Climate Resilience & \raggedright Environmental risk integration (humidity, temperature, rainfall) & Adaptive disease forecasting under volatile weather shifts \\[2pt]
+\textbf{SDG 15} & \raggedright Target 15.5: Halt Biodiversity Loss & \raggedright Elimination of blanket broadcast spraying; biological control protocols & Soil microbial health preservation, prevention of water run-off \\
+\bottomrule
+\end{tabular}}
+\end{table}
+% -------------------------------------------------------------------

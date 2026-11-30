@@ -1,0 +1,45 @@
+@startuml
+!define MODULE class
+
+skinparam linetype ortho
+skinparam package {
+    BorderColor Black
+    BackgroundColor White
+}
+
+package "Spatial-Temporal Cross-Attention Fusion Engine (300)" {
+    MODULE "Multi-Head Spatial Graph Transformer (301)" as SGT {
+        :Build 8-connected grid neighborhood graph;
+        :Multi-head spatial self-attention;
+        :Model lesion adjacency and spatial spread;
+    }
+
+    MODULE "Temporal Sequence Progression Transformer (302)" as TST {
+        :Receive temporal observation history;
+        :Learnable CLS token for disease trajectory;
+        :Temporal attention across historical frames;
+    }
+
+    MODULE "Environmental Context Conditioning Unit (303)" as ECC {
+        :Ingest microclimate & ambient sensor data;
+        :Extract thermal, humidity, and rainfall vectors;
+    }
+
+    MODULE "Cross-Attention Dynamic Weighting Unit (304)" as CAU {
+        :Visual query (Q) projection;
+        :Spatial, temporal & environmental Key-Value (K, V) projection;
+        :Multi-head cross-attention dot-product scoring;
+    }
+
+    MODULE "Unified Latent Diagnostic Vector Unit (305)" as ULV {
+        :Concatenate attended multi-modal context;
+        :Generate 256-D compact diagnostic embedding;
+        :Dispatch to dual-head prediction engine;
+    }
+
+    SGT -down-> CAU : spatial graph keys & values
+    TST -down-> CAU : temporal trajectory keys & values
+    ECC -down-> CAU : environmental context keys & values
+    CAU -down-> ULV : attended multimodal feature tensor
+}
+@enduml
