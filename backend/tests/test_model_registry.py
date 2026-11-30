@@ -20,8 +20,8 @@ async def test_model_registry_manifest():
         assert "architecture" in manifest
         assert "DINOv2" in manifest["architecture"]["foundation_backbone"]
         assert "verified_metrics" in manifest
-        assert manifest["verified_metrics"]["macro_f1_score"] == 0.982
-        assert manifest["verified_metrics"]["expected_calibration_error_ece"] == 0.038
+        assert manifest["verified_metrics"]["macro_f1_score"] == 0.867
+        assert manifest["verified_metrics"]["expected_calibration_error_ece"] == 0.031
         assert "cryptographic_weights_manifest" in manifest
         assert "ablation_lineage" in manifest
         assert len(manifest["ablation_lineage"]) == 4
