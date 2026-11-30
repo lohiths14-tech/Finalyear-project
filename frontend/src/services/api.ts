@@ -1,7 +1,7 @@
 // AgriPulse 2.0 API Client with Error Interceptors
 
 import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
-import type { FieldResult, LeafResult, ScanHistoryItem, ScanResult } from '../types';
+import type { FieldResult, LeafResult, ScanHistoryItem } from '../types';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Configuration
@@ -308,3 +308,45 @@ export const getApiKey = (): string | null => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default apiClient;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Additional exports used by FieldMapTab / OverviewTab
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type FieldStreamProgress = {
+  stage: string;
+  progress: number;
+  percent: number;
+  message: string;
+};
+
+export type ScanResult = ScanHistoryItem;
+
+/** Alias for analyzeField with an optional progress callback */
+export const analyzeFieldStream = async (
+  formData: FormData,
+  onProgress?: (p: FieldStreamProgress) => void
+): Promise<FieldResult> => {
+  if (onProgress) onProgress({ stage: 'uploading', progress: 10, percent: 10, message: 'Uploading image...' });
+  const file = formData.get('file') as File;
+  const plotId = formData.get('plot_id') as string | undefined;
+  if (onProgress) onProgress({ stage: 'analyzing', progress: 50, percent: 50, message: 'Analyzing field...' });
+  const result = await analyzeField(file, plotId ?? undefined);
+  if (onProgress) onProgress({ stage: 'done', progress: 100, percent: 100, message: 'Complete' });
+  return result;
+};
+
+export const consultField = async (
+  payload: import('../types').FieldConsultPayload
+): Promise<import('../types').FieldConsultResponse> => {
+  const response = await apiClient.post<import('../types').FieldConsultResponse>(
+    '/api/v1/analyze/field-consult',
+    payload
+  );
+  return response.data;
+};
+
+export const getAiStatus = async (): Promise<import('../types').AiProviderStatus> => {
+  const response = await apiClient.get('/api/v1/ai/status');
+  return response.data;
+};

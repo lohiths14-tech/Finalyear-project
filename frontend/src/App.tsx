@@ -1,9 +1,11 @@
-import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Leaf, Sprout, ArrowLeftRight, Sparkles, Moon, Sun, Menu, Smartphone, Home } from 'lucide-react';
+import { useAuth } from './context/AuthContext';
+import apiClient, { getScanDetail } from './services/api';
 
 // Lazy load heavy components
-const LandingPage = lazy(() => import('./components/landing/LandingPage'));
+const LandingPage = lazy(() => import('./components/LandingPage'));
 const Sidebar = lazy(() => import('./components/Sidebar'));
 const ToastContainer = lazy(() => import('./components/ToastContainer'));
 const ErrorBoundary = lazy(() => import('./components/ErrorBoundary'));
@@ -19,10 +21,6 @@ const HistoryTab = lazy(() => import('./components/tabs/HistoryTab'));
 const FarmerMode = lazy(() => import('./components/FarmerMode'));
 const QrCodeModal = lazy(() => import('./components/ui/QrCodeModal'));
 const HealthSentinel = lazy(() => import('./components/ui/HealthSentinel'));
-
-// Lazy load services
-const apiClient = lazy(() => import('./services/api'));
-const getScanDetail = lazy(() => import('./services/api').then(m => ({ getScanDetail: m.getScanDetail })));
 
 import type { FieldResult, LeafResult, ScanHistoryItem } from './types';
 
@@ -250,8 +248,8 @@ function App() {
         const latest = Array.isArray(resp.data) ? resp.data[0] : undefined;
         if (!latest?.id || cancelled) return;
         const detail = await getScanDetail(latest.id);
-        if (!cancelled && detail?.full_results) {
-          setLastScan(detail.full_results as unknown as FieldResult);
+        if (!cancelled && detail) {
+          setLastScan(detail as unknown as FieldResult);
         }
       } catch {
         // Offline or empty history — keep awaiting scan state cleanly.
