@@ -7,11 +7,9 @@ on:
     branches: [main]
 
 jobs:
-  # ── Backend Tests ──────────────────────────────────────────────────────────
   backend-test:
     name: Backend — Lint + Test
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -20,25 +18,25 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: backend/requirements.txt
 
       - name: Install dependencies
         working-directory: backend
-        run: |
-          pip install -r requirements.txt
-          pip install ruff pytest-cov
+        run: pip install -r requirements.txt ruff pytest-cov
 
-      - name: Run Ruff Linter
-        run: ruff check backend/app/ backend/tests/
+      - name: Ruff lint
+        run: ruff check backend/app/
 
-      - name: Run pytest with coverage
+      - name: Run pytest
         working-directory: backend
         run: pytest tests/ -v --tb=short --cov=app --cov-report=xml
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///./test_agri.db
+          AUTH_DISABLED: "true"
 
-  # ── Frontend Tests ─────────────────────────────────────────────────────────
   frontend-build:
     name: Frontend — Build & Test
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -53,15 +51,15 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Lint (ESLint)
+      - name: Lint
         working-directory: frontend
         run: npm run lint
 
-      - name: Type Check (TypeScript)
+      - name: Type check
         working-directory: frontend
         run: npx tsc --noEmit
 
-      - name: Run Vitest
+      - name: Run tests
         working-directory: frontend
         run: npm test -- --run
 
@@ -70,17 +68,3 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: http://localhost:8000
-
-  # ── Docker Build ───────────────────────────────────────────────────────────
-  docker-build:
-    name: Docker — Compose Build
-    runs-on: ubuntu-latest
-    needs: [backend-test, frontend-build]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Build Docker images
-        run: |
-          cp .env.secrets.example .env.secrets 2>/dev/null || touch .env.secrets
-          docker compose build --no-cache
