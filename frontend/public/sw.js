@@ -61,7 +61,7 @@ async function networkFirst(request) {
       cache.put(request, response.clone());
     }
     return response;
-  } catch (_) {
+  } catch {
     const cached = await caches.match(request);
     if (cached) return cached;
     return new Response(JSON.stringify({ error: 'Offline' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
@@ -78,7 +78,7 @@ async function cacheFirst(request) {
       cache.put(request, response.clone());
     }
     return response;
-  } catch (_) {
+  } catch {
     return new Response('Offline: asset not cached.', { status: 503 });
   }
 }
@@ -86,7 +86,7 @@ async function cacheFirst(request) {
 async function navigationFetch(request) {
   try {
     return await fetch(request);
-  } catch (_) {
+  } catch {
     const cached = await caches.match(OFFLINE_URL);
     return cached || new Response('<h1>Offline</h1><p>Connect to a network to use AgriPulse.</p>', {
       status: 503,

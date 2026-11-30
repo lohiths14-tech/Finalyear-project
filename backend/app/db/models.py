@@ -18,6 +18,7 @@ class ScanResult(Base):
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     scan_type = Column(String, nullable=False, index=True)  # 'field' | 'leaf' - indexed for filtering
+    plot_id = Column(String, nullable=True, index=True)  # optional user-supplied plot/field ID for multi-day progression
     filename = Column(String, nullable=False)
     disease_type = Column(String, nullable=False, index=True)  # indexed for disease-specific queries
     severity = Column(Float, nullable=False)

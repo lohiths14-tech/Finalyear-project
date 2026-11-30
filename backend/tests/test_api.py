@@ -163,6 +163,25 @@ async def test_field_analysis(client: AsyncClient, green_image_bytes: bytes):
 
 
 @pytest.mark.asyncio
+async def test_field_plot_real_progression(client: AsyncClient, green_image_bytes: bytes):
+    files1 = {"file": ("field1.png", io.BytesIO(green_image_bytes), "image/png")}
+    resp1 = await client.post("/api/v1/analyze/field", files=files1, data={"plot_id": "plot-alpha"})
+    assert resp1.status_code == 200
+    d1 = resp1.json()
+    assert d1["plot_id"] == "plot-alpha"
+    assert d1["temporal_available"] is False
+
+    files2 = {"file": ("field2.png", io.BytesIO(green_image_bytes), "image/png")}
+    resp2 = await client.post("/api/v1/analyze/field", files=files2, data={"plot_id": "plot-alpha"})
+    assert resp2.status_code == 200
+    d2 = resp2.json()
+    assert d2["plot_id"] == "plot-alpha"
+    assert d2["temporal_available"] is True
+    assert len(d2["progression_data"]) == 2
+    assert all(p["simulated"] is False for p in d2["progression_data"])
+
+
+@pytest.mark.asyncio
 async def test_model_registry_manifest_truthful(client: AsyncClient):
     resp = await client.get("/api/v1/model-registry/manifest")
     assert resp.status_code == 200

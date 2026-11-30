@@ -78,9 +78,12 @@ class Settings(BaseSettings):
 
     def resolve_model_base_dir(self) -> Path:
         """Dynamically search common locations for model_weights directory."""
+        backend_weights = Path(__file__).resolve().parent.parent.parent / "model_weights"
+        if self.MODEL_BASE_PATH == "./model_weights" and backend_weights.exists():
+            return backend_weights.resolve()
         candidates = [
             Path(self.MODEL_BASE_PATH),
-            Path(__file__).resolve().parent.parent.parent / "model_weights",
+            backend_weights,
             Path(__file__).resolve().parent.parent.parent.parent / "model_weights",
             Path("../model_weights"),
             Path("./backend/model_weights"),

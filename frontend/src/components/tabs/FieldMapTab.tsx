@@ -83,6 +83,7 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
   const [hoveredCell, setHoveredCell] = useState<GridCell | null>(null);
   const [showCellLabels, setShowCellLabels] = useState(false);
   const [heatmapOpacity, setHeatmapOpacity] = useState(0.85);
+  const [plotId, setPlotId] = useState('');
   const [viewMode, setViewMode] = useState<'ai_overlay' | 'heatmap' | 'image' | 'gis_map'>('ai_overlay');
   const [heatmapImgFailed, setHeatmapImgFailed] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -173,6 +174,9 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
       const optimizedFile = await optimizeImageForUpload(file, 1024);
       const fd = new FormData();
       fd.append('file', optimizedFile);
+      if (plotId.trim()) {
+        fd.append('plot_id', plotId.trim());
+      }
 
       const data = await analyzeFieldStream(fd, (prog) => {
         setStreamProgress(prog);
@@ -277,6 +281,16 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
               </button>
             </>
           )}
+          <input
+            type="text"
+            value={plotId}
+            onChange={(e) => setPlotId(e.target.value)}
+            placeholder="Plot ID (optional)"
+            aria-label="Plot ID for multi-scan progression"
+            className="form-input"
+            style={{ width: 155, padding: '6px 10px', fontSize: '0.8rem' }}
+            disabled={scanning}
+          />
           <button
             type="button"
             className="btn-icon btn-icon--primary"

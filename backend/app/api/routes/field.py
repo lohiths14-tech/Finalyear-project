@@ -13,11 +13,13 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
+    Form,
     HTTPException,
     Request,
     UploadFile,
 )
 import numpy as np
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sse_starlette.sse import EventSourceResponse
 
@@ -35,11 +37,82 @@ from ..dependencies import (
 router = APIRouter()
 
 
+def _build_field_health_message(infection_rate: float) -> str:
+    """Return farmer-readable field status based on infected canopy rate."""
+    if infection_rate > 30:
+        return (
+            f"Watch out! {infection_rate:.0f}% of your field is affected. "
+            "Focus your treatment in the Red areas."
+        )
+    if infection_rate > 5:
+        return (
+            f"{infection_rate:.0f}% of your field shows signs of stress. "
+            "Keep a close eye on the Yellow areas."
+        )
+    return "Your field looks mostly healthy. Great job!"
+
+
+async def _attach_real_plot_progression(
+    db: AsyncSession, plot_id: str | None, results: dict
+) -> str | None:
+    """Attach chronological progression ONLY from real prior scans of the same plot."""
+    normalized_plot = plot_id.strip()[:64] if plot_id and plot_id.strip() else None
+    if not normalized_plot:
+        return None
+
+    results["plot_id"] = normalized_plot
+    stmt = (
+        select(ScanResult)
+        .where(
+            ScanResult.scan_type == "field",
+            ScanResult.plot_id == normalized_plot,
+        )
+        .order_by(ScanResult.timestamp.asc())
+    )
+    prior_scans = (await db.execute(stmt)).scalars().all()
+    if not prior_scans:
+        return normalized_plot
+
+    progression = []
+    for idx, row in enumerate(prior_scans, start=1):
+        label = (
+            row.timestamp.strftime("%m-%d %H:%M")
+            if row.timestamp
+            else f"Scan {idx}"
+        )
+        progression.append(
+            {
+                "day": f"#{idx} ({label})",
+                "actual": round(float(row.severity), 1),
+                "simulated": False,
+            }
+        )
+    progression.append(
+        {
+            "day": "Current",
+            "actual": round(float(results.get("average_severity", 0.0)), 1),
+            "simulated": False,
+        }
+    )
+    results["progression_data"] = progression
+    results["temporal_available"] = True
+
+    try:
+        prev_full = json.loads(prior_scans[-1].full_results)
+        if isinstance(prev_full.get("infection_rate"), (int, float)):
+            results["previous_infection_rate"] = float(prev_full["infection_rate"])
+    except Exception:
+        pass
+
+    return normalized_plot
+
+
 @router.post("/analyze/field")
 @limiter.limit("10/minute")
 async def analyze_field(
     request: Request,
     file: UploadFile = File(...),
+    plot_id: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
     svc=Depends(get_inference_service),
 ):
@@ -94,23 +167,21 @@ async def analyze_field(
             f"spread_risk: {results.get('spread_risk', 'N/A')}"
         )
 
-        # Step 4: Simple Field Health Message
+        # Step 4: Simple Field Health Message + Real Plot Progression
         infection_rate = results.get("infection_rate", 0)
-        if infection_rate > 30:
-            health_msg = f"Watch out! {infection_rate:.0f}% of your field is affected. Focus your treatment in the Red areas."  # noqa: E501
-        elif infection_rate > 5:
-            health_msg = f"{infection_rate:.0f}% of your field shows signs of stress. Keep a close eye on the Yellow areas."  # noqa: E501
-        else:
-            health_msg = "Your field looks mostly healthy. Great job!"
+        health_msg = _build_field_health_message(infection_rate)
 
         results["farmer_friendly"] = translate_to_farmer_language(
             results["disease_type"], results["confidence"]
         )
         results["farmer_friendly"]["field_health_message"] = health_msg
 
+        normalized_plot = await _attach_real_plot_progression(db, plot_id, results)
+
         scan = ScanResult(
             id=str(uuid.uuid4()),
             scan_type="field",
+            plot_id=normalized_plot,
             filename=safe_name,
             disease_type=results["disease_type"],
             severity=results["average_severity"],
@@ -150,6 +221,7 @@ async def analyze_field(
 async def analyze_field_stream(
     request: Request,
     file: UploadFile = File(...),
+    plot_id: str | None = Form(None),
     db: AsyncSession = Depends(get_db),
     svc=Depends(get_inference_service),
 ):
@@ -208,12 +280,7 @@ async def analyze_field_stream(
                 return
 
             infection_rate = results.get("infection_rate", 0)
-            if infection_rate > 30:
-                health_msg = f"Watch out! {infection_rate:.0f}% of your field is affected. Focus your treatment in the Red areas."
-            elif infection_rate > 5:
-                health_msg = f"{infection_rate:.0f}% of your field shows signs of stress. Keep a close eye on the Yellow areas."
-            else:
-                health_msg = "Your field looks mostly healthy. Great job!"
+            health_msg = _build_field_health_message(infection_rate)
 
             results["farmer_friendly"] = translate_to_farmer_language(
                 results["disease_type"], results["confidence"]
@@ -221,9 +288,13 @@ async def analyze_field_stream(
             results["farmer_friendly"]["field_health_message"] = health_msg
 
             try:
+                normalized_plot = await _attach_real_plot_progression(
+                    db, plot_id, results
+                )
                 scan = ScanResult(
                     id=str(uuid.uuid4()),
                     scan_type="field",
+                    plot_id=normalized_plot,
                     filename=safe_name,
                     disease_type=results["disease_type"],
                     severity=results["average_severity"],
