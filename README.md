@@ -9,7 +9,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6.svg)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-> **AgriPulse 2.0** is an enterprise- and research-grade agricultural intelligence system engineered to bridge the gap between laboratory leaf classifiers and real-world field pathology. By combining **Foundation Vision Models (DINOv2)**, **1D-CNN Spectral Modeling (NGVC)**, **Spatial Graph Transformers (GraphSAGE)**, and **Temporal Sequence Dynamics (BiLSTM)** with **Temperature-Calibrated Uncertainty** and **ICAR/IRRI-grounded Agronomic Guidance**, AgriPulse 2.0 delivers actionable crop diagnostics for both precision agronomists and smallholder farmers.
+> **AgriPulse 2.0** is a rice disease detection system achieving **88.81% validation accuracy** (`0.8670` Macro F1) across **10 Paddy Doctor disease classes** (`n = 2,082` validation split; offline SST training scripts use a separate 5-class harmonized taxonomy). Built on **MobileNetV2** (INT8 ONNX `2.31 MB` / PyTorch `8.76 MB`) with **temperature scaling (`T=1.42`)**, the system pairs adaptive canopy segmentation with an auxiliary ensemble (1D-CNN NGVC spectral model, degree-normalized mean-pooling spatial graph, and optional BiLSTM temporal module) and **ICAR/IRRI-aligned agronomic guidance**. DINOv2 ViT is implemented in offline training/feature scripts and is not executed during live inference.
 
 ---
 
@@ -44,6 +44,31 @@ graph TD
     H --> J["ICAR / IRRI Evidence-Backed Agronomic Protocol & Spread Risk Engine"]
     I --> K["Bicubic Gaussian Turbo Spatial Heatmap Generator"]
 ```
+
+---
+
+## 📊 Verified Performance Metrics
+
+> **Benchmarked on**: Windows 11, Python 3.13.15, PyTorch 2.9.0+cpu (CPU-only inference)  
+> **Benchmark Date**: 2026-11-30  
+> **Full Details**: See [`ARCHITECTURE_REALITY.md`](./ARCHITECTURE_REALITY.md)
+
+| Metric | Value | Notes |
+|--------|-------|-------|
+| **Validation Accuracy** | 88.81% | 10-class Paddy Doctor validation (`n = 2,082`, recorded locally) |
+| **Macro F1-Score** | 0.8670 | Balanced 10-class F1 (`real_world_metrics.json`) |
+| **Model Size (PyTorch)** | 8.76 MB | `mobilenet_v2_paddy.pt` primary classifier |
+| **Model Size (ONNX INT8)** | 2.31 MB | `mobilenet_v2_quant.onnx` (quantized for edge deployment) |
+| **Temperature Parameter** | 1.42 | Live softmax temperature in `InferenceService` |
+| **Leaf Inference (median)** | 78.47 ms | Synthetic `512×512` single-leaf CPU benchmark (`30` runs) |
+| **Field Inference (median)** | 9.23 s | Synthetic `512×512` adaptive-grid CPU benchmark (`10` runs) |
+| **Service Cold Start** | 4.85 s | Initial model loading (`5` PyTorch + `5` ONNX models) |
+
+**Architecture Notes**:
+- **DINOv2**: Implemented in offline training/feature scripts; not loaded during live inference
+- **Spatial Aggregation**: Degree-normalized mean neighbor pooling with linear projections (not attention or full PyG GraphSAGE)
+- **Temporal Analysis**: Requires multi-frame sequence (`len > 1`); zero-filled (`temporal_available: false`) for single-image uploads
+- **Performance**: Local CPU-only benchmark figures above are not yet independently reproduced in CI
 
 ---
 

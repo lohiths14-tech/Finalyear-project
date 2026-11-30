@@ -359,7 +359,7 @@ export default function OverviewTab({ lastScan, onNavigate }: OverviewTabProps) 
 
         <div className="card glass">
           <h3 className="overview-chart-title">Model-derived proxy features</h3>
-          {results ? (
+          {results?.spectral_radar && results.spectral_radar.length > 0 ? (
             <div style={{ height: 320 }}>
               <ResponsiveContainer width="100%" height={320} minWidth={0}>
                 <RadarChart cx="50%" cy="50%" outerRadius="80%" data={results.spectral_radar}>

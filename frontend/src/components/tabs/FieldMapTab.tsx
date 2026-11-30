@@ -745,6 +745,27 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
                   <TrendingUp size={16} color="var(--primary)" /> Temporal Progression
                 </h4>
                 
+                {/* Show disclaimer when temporal data is unavailable, missing, or null without delta */}
+                {(localResults.temporal_available === false ||
+                  (localResults.temporal_available == null && (delta === undefined || delta === null))) && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    style={{
+                      padding: '10px 12px',
+                      marginBottom: 12,
+                      background: 'rgba(255, 193, 7, 0.1)',
+                      border: '1px solid rgba(255, 193, 7, 0.3)',
+                      borderRadius: 8,
+                      fontSize: '0.80rem',
+                      color: 'var(--text-secondary)',
+                      lineHeight: 1.5
+                    }}
+                  >
+                    ⚠️ <strong>Temporal analysis unavailable:</strong> This scan lacks historical data for progression tracking. Upload multiple scans over time to enable temporal disease progression modeling.
+                  </div>
+                )}
+                
                 {delta !== undefined && delta !== null ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     <div style={{ 

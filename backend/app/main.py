@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from functools import partial
 import hmac
 import os
+from pathlib import Path
 import uuid
 
 from fastapi import FastAPI, HTTPException, Request, Security
@@ -93,7 +94,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Agricultural disease intelligence — GraphSAGE + 1D-CNN + BiLSTM.",  # noqa: E501
+    description="Agricultural disease intelligence — MobileNetV2 + 1D-CNN NGVC + Spatial Graph Aggregation + Optional BiLSTM.",  # noqa: E501
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url=f"{settings.API_V1_STR}/docs",
     redoc_url=f"{settings.API_V1_STR}/redoc",
@@ -107,15 +108,20 @@ app.add_middleware(SlowAPIMiddleware)
 
 # Mount static model weights for frontend access (Confusion Matrix,
 # classes.json)
-os.makedirs(settings.MODEL_BASE_PATH, exist_ok=True)
+_backend_model_dir = Path(__file__).resolve().parent.parent / "model_weights"
+if settings.MODEL_BASE_PATH == "./model_weights" and _backend_model_dir.is_dir():
+    _static_model_dir = str(_backend_model_dir)
+else:
+    _static_model_dir = str(settings.resolve_model_base_dir())
+os.makedirs(_static_model_dir, exist_ok=True)
 app.mount(
     f"{settings.API_V1_STR}/model_weights",
-    StaticFiles(directory=settings.MODEL_BASE_PATH),
+    StaticFiles(directory=_static_model_dir),
     name="model_weights_api",
 )
 app.mount(
     "/model_weights",
-    StaticFiles(directory=settings.MODEL_BASE_PATH),
+    StaticFiles(directory=_static_model_dir),
     name="model_weights_root",
 )
 

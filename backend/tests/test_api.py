@@ -158,6 +158,20 @@ async def test_field_analysis(client: AsyncClient, green_image_bytes: bytes):
     assert "treatment" in data
     assert "grid_data" in data
     assert "scan_id" in data
+    assert "temporal_available" in data
+    assert data["temporal_available"] is False
+
+
+@pytest.mark.asyncio
+async def test_model_registry_manifest_truthful(client: AsyncClient):
+    resp = await client.get("/api/v1/model-registry/manifest")
+    assert resp.status_code == 200
+    data = resp.json()
+    arch = data["architecture"]
+    assert "MobileNetV2" in arch["foundation_backbone"]
+    assert "DINOv2" in arch["foundation_backbone"]
+    assert "offline training" in arch["foundation_backbone"]
+    assert data["verified_metrics"]["test_accuracy"] < 0.95
 
 
 @pytest.mark.asyncio

@@ -14,8 +14,8 @@ import FarmerMode from './components/FarmerMode';
 import QrCodeModal from './components/ui/QrCodeModal';
 import HealthSentinel from './components/ui/HealthSentinel';
 import { useAuth } from './context/AuthContext';
-import apiClient from './services/api';
-import type { FieldResult, LeafResult } from './types';
+import apiClient, { getScanDetail } from './services/api';
+import type { FieldResult, LeafResult, ScanHistoryItem } from './types';
 
 function SplashScreen() {
   return (
@@ -227,6 +227,30 @@ function App() {
     const interval = setInterval(checkHealth, 60000);
     return () => clearInterval(interval);
   }, [viewMode, addToast]);
+
+  // Hydrate latest persisted field scan on app entry so Overview & Spectral Intel
+  // retain real scan context across page reloads (no fabrication when none exist).
+  useEffect(() => {
+    if (viewMode !== 'app' || lastScan !== null) return;
+    let cancelled = false;
+    const loadLatestFieldScan = async () => {
+      try {
+        const resp = await apiClient.get<ScanHistoryItem[]>('/history', {
+          params: { scan_type: 'field', limit: 1 },
+        });
+        const latest = Array.isArray(resp.data) ? resp.data[0] : undefined;
+        if (!latest?.id || cancelled) return;
+        const detail = await getScanDetail(latest.id);
+        if (!cancelled && detail?.full_results) {
+          setLastScan(detail.full_results as unknown as FieldResult);
+        }
+      } catch {
+        // Offline or empty history — keep awaiting scan state cleanly.
+      }
+    };
+    loadLatestFieldScan();
+    return () => { cancelled = true; };
+  }, [viewMode, lastScan]);
 
   const handleScanComplete = (results: FieldResult) => {
     setLastScan(results);

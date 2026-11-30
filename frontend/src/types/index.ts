@@ -21,7 +21,7 @@ export interface LeafResult {
   severity: number;
   confidence: number;
   withheld?: boolean;
-  temporal_available?: boolean;
+  temporal_available?: boolean | null;
   status: string;
   treatment: string;
   alternatives?: Array<{ disease: string; confidence: number }>;
@@ -71,7 +71,7 @@ export interface FieldResult {
   treatment: string;
   veg_coverage: number;
   withheld?: boolean;
-  temporal_available?: boolean;
+  temporal_available?: boolean | null;
   grid_data: GridCell[];
   progression_data: Array<{ day: string; actual: number | null; predicted: number; simulated?: boolean; point_type?: string }>;
   spectral_radar: Array<{ subject: string; A: number; B: number }>;

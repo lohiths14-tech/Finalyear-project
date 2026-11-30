@@ -141,4 +141,28 @@ describe('OverviewTab', () => {
     });
     expect(screen.getByText(/Smart Recommendation/i)).toBeInTheDocument();
   });
+
+  it('shows empty state for proxy radar when spectral_radar is empty', async () => {
+    await act(async () => {
+      render(
+        <OverviewTab
+          lastScan={{
+            disease_type: 'Unknown',
+            average_severity: 0,
+            infection_rate: 0,
+            confidence: 0,
+            spread_risk: 'Unknown',
+            treatment: 'Withheld',
+            grid_data: [],
+            spectral_radar: [],
+            ngvc_data: [],
+            progression_data: [],
+            temporal_available: false,
+            veg_coverage: 0,
+          }}
+        />
+      );
+    });
+    expect(screen.getByText(/No model activation data yet/i)).toBeInTheDocument();
+  });
 });

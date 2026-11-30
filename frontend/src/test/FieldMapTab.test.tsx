@@ -117,6 +117,47 @@ describe('FieldGisMap location provenance', () => {
     expect(screen.getByRole('button', { name: /Copy current coordinates/i })).toBeDisabled();
   });
 
+  it.each([
+    { label: 'false', temporal_available: false as boolean | null | undefined, expectBanner: true, delta: undefined },
+    { label: 'null', temporal_available: null as boolean | null | undefined, expectBanner: true, delta: undefined },
+    { label: 'undefined', temporal_available: undefined as boolean | null | undefined, expectBanner: true, delta: undefined },
+    { label: 'true with delta', temporal_available: true as boolean | null | undefined, expectBanner: false, delta: 4.5 },
+  ])('handles temporal_available=$label cleanly', async ({ temporal_available, expectBanner, delta }) => {
+    vi.mocked(analyzeFieldStream).mockResolvedValueOnce({
+      disease_type: 'Rice Blast',
+      average_severity: 22,
+      infection_rate: 15,
+      spread_risk: 'Moderate',
+      treatment: 'Apply Tricyclazole',
+      veg_coverage: 78,
+      temporal_available,
+      disease_increasing_pct: delta,
+      grid_data: [],
+      progression_data: [],
+      spectral_radar: [],
+      confidence: 84,
+    });
+
+    const { container } = render(
+      <FieldMapTab addToast={vi.fn()} backendOnline={true} onScanComplete={vi.fn()} />
+    );
+    const fileInput = container.querySelector('input[type="file"]');
+    fireEvent.change(fileInput!, {
+      target: { files: [new File(['image'], 'field.jpg', { type: 'image/jpeg' })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Temporal Progression/i)).toBeInTheDocument();
+    });
+
+    if (expectBanner) {
+      expect(screen.getByText(/Temporal analysis unavailable/i)).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(/Temporal analysis unavailable/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/Disease increasing/i)).toBeInTheDocument();
+    }
+  });
+
 });
 
 describe('parseGoogleMapsCoordinates', () => {
