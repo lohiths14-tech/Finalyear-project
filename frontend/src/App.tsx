@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef, lazy } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Leaf, Sprout, ArrowLeftRight, Sparkles, Moon, Sun, Menu, Smartphone, Home } from 'lucide-react';
 import { useAuth } from './context/AuthContext';
@@ -23,6 +23,15 @@ const QrCodeModal = lazy(() => import('./components/ui/QrCodeModal'));
 const HealthSentinel = lazy(() => import('./components/ui/HealthSentinel'));
 
 import type { FieldResult, LeafResult, ScanHistoryItem } from './types';
+
+// Fallback shown while any lazy chunk loads
+function PageLoader() {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+      <div className="spinner" />
+    </div>
+  );
+}
 
 function SplashScreen() {
   return (
@@ -284,40 +293,39 @@ function App() {
 
   if (viewMode === 'landing') {
     return (
-      <ErrorBoundary>
-        <LandingPage
-          onEnterExpert={() => {
-            setViewMode('app');
-            setIsFarmerMode(false);
-          }}
-          onEnterFarmer={() => {
-            setViewMode('app');
-            setIsFarmerMode(true);
-          }}
-        />
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-      </ErrorBoundary>
+      <Suspense fallback={<PageLoader />}>
+        <ErrorBoundary>
+          <LandingPage
+            onEnterExpert={() => { setViewMode('app'); setIsFarmerMode(false); }}
+            onEnterFarmer={() => { setViewMode('app'); setIsFarmerMode(true); }}
+          />
+          <ToastContainer toasts={toasts} removeToast={removeToast} />
+        </ErrorBoundary>
+      </Suspense>
     );
   }
 
   if (!apiKey) {
     return (
-      <ErrorBoundary>
-        <LoginScreen
-          apiKeyInput={apiKeyInput}
-          setApiKeyInput={setApiKeyInput}
-          onLogin={() => { login(apiKeyInput.trim() || '__no_auth__'); }}
-          onGuest={() => { login('__no_auth__'); }}
-        />
-        <QrCodeModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
-      </ErrorBoundary>
+      <Suspense fallback={<PageLoader />}>
+        <ErrorBoundary>
+          <LoginScreen
+            apiKeyInput={apiKeyInput}
+            setApiKeyInput={setApiKeyInput}
+            onLogin={() => { login(apiKeyInput.trim() || '__no_auth__'); }}
+            onGuest={() => { login('__no_auth__'); }}
+          />
+          <QrCodeModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
+          <ToastContainer toasts={toasts} removeToast={removeToast} />
+        </ErrorBoundary>
+      </Suspense>
     );
   }
 
   const currentTabMeta = TAB_TITLES[activeTab] || { title: 'AgriPulse AI', subtitle: 'Field Intelligence' };
 
   return (
+    <Suspense fallback={<PageLoader />}>
     <ErrorBoundary>
       <AnimatePresence mode="wait">
         {isFarmerMode ? (
@@ -379,7 +387,9 @@ function App() {
               </div>
             </header>
 
-            <FarmerMode addToast={addToast} backendOnline={backendOnline} />
+            <Suspense fallback={<div className="spinner" style={{ margin: '20vh auto' }} />}>
+              <FarmerMode addToast={addToast} backendOnline={backendOnline} />
+            </Suspense>
           </motion.div>
         ) : (
           <div className="app-container">
@@ -470,7 +480,9 @@ function App() {
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                   >
-                    {renderTab()}
+                    <Suspense fallback={<div className="spinner" style={{ margin: '20vh auto' }} />}>
+                      {renderTab()}
+                    </Suspense>
                   </motion.div>
                 </AnimatePresence>
               </main>
@@ -482,6 +494,7 @@ function App() {
       <QrCodeModal isOpen={qrOpen} onClose={() => setQrOpen(false)} />
       <ToastContainer toasts={toasts} removeToast={removeToast} />
     </ErrorBoundary>
+    </Suspense>
   );
 }
 
