@@ -1708,12 +1708,20 @@
   .qr-mobile-btn { display: none; }
   .brand-title-small { font-size: 0.95rem; margin-right: 4px; }
   .farmer-badge-pill { font-size: 0.62rem; padding: 2px 7px; }
+  .field-header-card { padding: 14px 16px; }
+  .field-header-card__actions { width: 100%; }
+  .field-header-card__actions > input.form-input { flex: 1 1 100%; width: 100% !important; }
+  .field-header-card__actions > button,
+  .field-header-card__actions > label.btn-primary { flex: 1 1 calc(50% - 5px); justify-content: center; }
 }
 
 @media (max-width: 480px) {
   .stats-grid { grid-template-columns: 1fr; }
   .overview-validation-grid { grid-template-columns: 1fr; }
   .main-content { padding: 12px 10px 32px; }
+  .page-heading { max-width: 34vw; font-size: 0.9rem; }
+  .field-header-card__actions > button,
+  .field-header-card__actions > label.btn-primary { flex: 1 1 100%; }
 }
 
 /* ══════════════════════════════════════════════════════

@@ -210,9 +210,9 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
   const handleLoadDemo = useCallback(async () => {
     try {
       setScanning(true);
-      const res = await fetch('/samples/sample_blast.jpg');
+      const res = await fetch('/samples/sample_field.jpg');
       const blob = await res.blob();
-      const file = new File([blob], 'rice_blast_benchmark.jpg', { type: 'image/jpeg' });
+      const file = new File([blob], 'rice_field_demo.jpg', { type: 'image/jpeg' });
       await processFile(file);
     } catch (e) {
       console.error('Failed to load demo sample:', e);
@@ -296,7 +296,7 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
             className="btn-icon btn-icon--primary"
             onClick={handleLoadDemo}
             disabled={scanning || backendOnline === false}
-            title="Load verified Paddy Doctor Drone Benchmark"
+            title="Load verified Rice Field Demo Scan"
           >
             <Sparkles size={15} /> Load Demo Scan
           </button>
