@@ -10,6 +10,17 @@ export default defineConfig({
       '@': resolve(__dirname, 'src'),
     },
   },
+  test: {
+    globals: true,
+    environment: 'jsdom',
+    setupFiles: ['src/test/setup.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'tests/e2e/**',          // Playwright tests — run separately
+      '**/*.spec.ts',          // Playwright spec files
+    ],
+  },
   server: {
     proxy: {
       '/api': {

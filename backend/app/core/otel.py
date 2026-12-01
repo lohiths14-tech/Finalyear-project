@@ -79,7 +79,7 @@ def get_tracer(service_name: str = "agripulse-backend"):
         return None
 
 
-defwith_tracing(operation_name: str, attributes: Optional[dict] = None):
+def with_tracing(operation_name: str, attributes: Optional[dict] = None):
     """Decorator for tracing operations."""
     def decorator(func):
         import functools

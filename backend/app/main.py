@@ -15,7 +15,12 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from sqlalchemy import text as sa_text
-import torch
+
+try:
+    import torch
+    _TORCH_AVAILABLE = True
+except ImportError:
+    _TORCH_AVAILABLE = False
 
 from .api.routes.agronomy import router as agronomy_router
 from .api.routes.auth import router as auth_router
@@ -376,7 +381,7 @@ async def health_check(request: Request):
     loaded_keys = sorted(pt_keys | onnx_keys)
 
     memory_stats = {}
-    if torch.cuda.is_available() and "cuda" in device_name:
+    if _TORCH_AVAILABLE and torch.cuda.is_available() and "cuda" in device_name:
         memory_stats["vram_allocated_mb"] = round(torch.cuda.memory_allocated() / (1024 * 1024), 2)
         memory_stats["vram_reserved_mb"] = round(torch.cuda.memory_reserved() / (1024 * 1024), 2)
         memory_stats["device_name"] = torch.cuda.get_device_name(0)

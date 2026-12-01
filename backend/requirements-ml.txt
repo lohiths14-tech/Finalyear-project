@@ -1,0 +1,19 @@
+# Heavy ML dependencies — install separately for local/production use
+# NOT included in CI to keep install times under 2 minutes
+-r requirements.txt
+
+torch
+torchvision
+torchaudio
+onnx
+onnxruntime
+opencv-python-headless
+matplotlib
+networkx
+timm
+ultralytics
+einops
+albumentations
+optuna
+hypothesis
+mlflow

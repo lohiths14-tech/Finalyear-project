@@ -331,6 +331,7 @@ export const analyzeFieldStream = async (
   const file = formData.get('file') as File;
   const plotId = formData.get('plot_id') as string | undefined;
   if (onProgress) onProgress({ stage: 'analyzing', progress: 50, percent: 50, message: 'Analyzing field...' });
+  // Let errors propagate — do not catch or retry here
   const result = await analyzeField(file, plotId ?? undefined);
   if (onProgress) onProgress({ stage: 'done', progress: 100, percent: 100, message: 'Complete' });
   return result;

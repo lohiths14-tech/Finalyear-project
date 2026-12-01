@@ -1,4 +1,4 @@
-# Web framework
+# ── Web framework ──────────────────────────────────────────────────────────────
 fastapi
 uvicorn[standard]
 pydantic
@@ -7,60 +7,45 @@ python-multipart
 python-dotenv
 sse-starlette>=2.0.0,<3.0.0
 
-# ML / Vision
-onnx
-onnxruntime
-numpy
-opencv-python-headless
-scipy
-scikit-learn
-matplotlib
-pandas
-torch
-torchvision
-torchaudio
-networkx
-timm
-ultralytics
-einops
-albumentations
-optuna
-hypothesis
-
-# Async / HTTP
+# ── Async / HTTP ───────────────────────────────────────────────────────────────
 aiohttp
 httpx
 
-# Queue / Cache
-celery
-redis
-
-# Observability
-prometheus-client
-mlflow
-opentelemetry-api
-opentelemetry-sdk
-opentelemetry-instrumentation-fastapi
-python-json-logger
-
-# Rate limiting
-slowapi
-
-# Database
+# ── Database ───────────────────────────────────────────────────────────────────
 sqlalchemy
 aiosqlite
 asyncpg
 alembic
 greenlet
 
-# Auth
+# ── Auth ───────────────────────────────────────────────────────────────────────
 python-jose[cryptography]
 passlib[bcrypt]
 
-# Dev / Testing
+# ── Observability ──────────────────────────────────────────────────────────────
+prometheus-client
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-instrumentation-fastapi
+python-json-logger
+
+# ── Queue / Cache ──────────────────────────────────────────────────────────────
+celery
+redis
+
+# ── Rate limiting ──────────────────────────────────────────────────────────────
+slowapi
+
+# ── Lightweight ML / data utils ────────────────────────────────────────────────
+numpy
+scipy
+scikit-learn
+pandas
+pyyaml
+
+# ── Dev / Testing ──────────────────────────────────────────────────────────────
 pytest
 pytest-asyncio
 pytest-cov
 ruff
 locust
-pyyaml
