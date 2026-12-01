@@ -40,8 +40,8 @@ describe('FieldMapTab', () => {
         />
       );
     });
-    expect(screen.getByText(/Field-Level Spatial Diagnosis/i)).toBeInTheDocument();
-    expect(screen.getByText(/Upload Field Image/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Scan a field photo' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Choose field image/i)).toBeInTheDocument();
   });
 
   it('renders empty state when no scan is loaded', async () => {
@@ -54,8 +54,8 @@ describe('FieldMapTab', () => {
         />
       );
     });
-    expect(screen.getByText(/Ready for Field-Level Spatial Diagnostics/i)).toBeInTheDocument();
-    expect(screen.getByText(/Choose Field Image/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Scan the sample photo' })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Plot ID/i)).toBeInTheDocument();
   });
 
   it('asks safe scan questions without supplying invented coverage or field area', async () => {
@@ -82,6 +82,7 @@ describe('FieldMapTab', () => {
     const { container } = render(
       <FieldMapTab addToast={vi.fn()} backendOnline={true} onScanComplete={vi.fn()} />
     );
+    fireEvent.change(screen.getByLabelText(/Plot ID/i), { target: { value: 'North field' } });
     const fileInput = container.querySelector('input[type="file"]');
     expect(fileInput).not.toBeNull();
     fireEvent.change(fileInput!, {
@@ -89,6 +90,7 @@ describe('FieldMapTab', () => {
     });
 
     await screen.findByText('Field Scan Assistant');
+    expect(vi.mocked(analyzeFieldStream).mock.calls[0][0].get('plot_id')).toBe('North field');
     fireEvent.click(screen.getByRole('button', { name: 'What should I verify?' }));
     await waitFor(() => expect(consultField).toHaveBeenCalledOnce());
 

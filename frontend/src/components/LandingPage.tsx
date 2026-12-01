@@ -29,7 +29,7 @@ export const LandingPage = ({ onEnterExpert, onEnterFarmer }: LandingPageProps) 
       <a className="landing-skip-link" href="#main-content">Skip to content</a>
       <LandingNavigation backendOnline={backendOnline} onEnterExpert={onEnterExpert} />
       <main id="main-content">
-        <LandingHero onExplore={() => document.getElementById('platform')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })} onEnterExpert={onEnterExpert} />
+        <LandingHero onEnterFarmer={onEnterFarmer} onEnterExpert={onEnterExpert} />
         <LandingSections onEnterFarmer={onEnterFarmer} onEnterExpert={onEnterExpert} />
       </main>
       <LandingFooter onEnterFarmer={onEnterFarmer} onEnterExpert={onEnterExpert} />

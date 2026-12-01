@@ -27,7 +27,7 @@ import type { FieldResult, LeafResult, ScanHistoryItem } from './types';
 // Fallback shown while any lazy chunk loads
 function PageLoader() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+    <div role="status" aria-label="Loading workspace" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
       <div className="spinner" />
     </div>
   );
@@ -141,24 +141,25 @@ let toastIdCounter = 0;
 
 const isValidTab = (tab: string | null): tab is string => Boolean(tab && Object.prototype.hasOwnProperty.call(TAB_TITLES, tab));
 
+type Workspace = 'landing' | 'app' | 'farmer';
+
 export function getInitialRoute(search: string = window.location.search) {
-  const tab = new URLSearchParams(search).get('tab');
-  return isValidTab(tab)
-    ? { viewMode: 'app' as const, activeTab: tab }
-    : { viewMode: 'landing' as const, activeTab: 'field' };
+  const params = new URLSearchParams(search);
+  const tab = params.get('tab');
+  const activeTab = isValidTab(tab) ? tab : 'field';
+  const viewMode: Workspace = params.get('mode') === 'farmer' ? 'farmer' : isValidTab(tab) ? 'app' : 'landing';
+  return { viewMode, activeTab };
 }
 
 function App() {
-  const [initialRoute] = useState(() => getInitialRoute());
-  const [viewMode, setViewMode] = useState<'landing' | 'app'>(initialRoute.viewMode);
-  const [activeTab, setActiveTab] = useState(initialRoute.activeTab);
+  const [{ viewMode, activeTab }, setRoute] = useState(() => getInitialRoute());
+  const isFarmerMode = viewMode === 'farmer';
   const [toasts, setToasts] = useState<{ id: number; message: string; type: 'success' | 'error' | 'warning' | 'info' }[]>([]);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [lastScan, setLastScan] = useState<FieldResult | null>(null);
   const [lastLeafScan, setLastLeafScan] = useState<LeafResult | null>(null);
   const { apiKey, login } = useAuth();
   const [apiKeyInput, setApiKeyInput] = useState('');
-  const [isFarmerMode, setIsFarmerMode] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -169,12 +170,13 @@ function App() {
   });
 
   useEffect(() => {
-    const syncTabFromUrl = () => {
-      const tab = new URLSearchParams(window.location.search).get('tab');
-      setActiveTab(isValidTab(tab) ? tab : 'field');
+    const restoreRoute = () => {
+      setRoute(getInitialRoute());
+      setSidebarOpen(false);
+      setQrOpen(false);
     };
-    window.addEventListener('popstate', syncTabFromUrl);
-    return () => window.removeEventListener('popstate', syncTabFromUrl);
+    window.addEventListener('popstate', restoreRoute);
+    return () => window.removeEventListener('popstate', restoreRoute);
   }, []);
 
   useEffect(() => {
@@ -205,15 +207,22 @@ function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const navigate = (workspace: Workspace, tab = activeTab) => {
+    const url = new URL(window.location.href);
+    url.hash = '';
+    if (workspace === 'farmer') url.searchParams.set('mode', 'farmer');
+    else url.searchParams.delete('mode');
+    if (workspace === 'app' || (workspace === 'farmer' && tab !== 'field')) url.searchParams.set('tab', tab);
+    else url.searchParams.delete('tab');
+
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    setRoute(getInitialRoute(url.search));
+    setSidebarOpen(false);
+    setQrOpen(false);
+  };
+
   const handleTabChange = (id: string) => {
-    if (!isValidTab(id)) return;
-    setActiveTab(id);
-    const params = new URLSearchParams(window.location.search);
-    if (id === 'field') params.delete('tab');
-    else params.set('tab', id);
-    const query = params.toString();
-    const nextUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
-    window.history.pushState({ tab: id }, '', nextUrl);
+    if (isValidTab(id)) navigate('app', id);
   };
 
   const closeMobileSidebar = () => {
@@ -222,7 +231,7 @@ function App() {
   };
 
   useEffect(() => {
-    if (viewMode !== 'app') return;
+    if (viewMode === 'landing') return;
 
     let wasOnline: boolean | null = null;
     const checkHealth = async () => {
@@ -247,7 +256,7 @@ function App() {
   // Hydrate latest persisted field scan on app entry so Overview & Spectral Intel
   // retain real scan context across page reloads (no fabrication when none exist).
   useEffect(() => {
-    if (viewMode !== 'app' || lastScan !== null) return;
+    if (viewMode === 'landing' || lastScan !== null) return;
     let cancelled = false;
     const loadLatestFieldScan = async () => {
       try {
@@ -296,8 +305,8 @@ function App() {
       <Suspense fallback={<PageLoader />}>
         <ErrorBoundary>
           <LandingPage
-            onEnterExpert={() => { setViewMode('app'); setIsFarmerMode(false); }}
-            onEnterFarmer={() => { setViewMode('app'); setIsFarmerMode(true); }}
+            onEnterExpert={() => navigate('app')}
+            onEnterFarmer={() => navigate('farmer')}
           />
           <ToastContainer toasts={toasts} removeToast={removeToast} />
         </ErrorBoundary>
@@ -339,29 +348,16 @@ function App() {
           >
             {/* Top Bar for Farmer Mode */}
             <header className="top-navbar-farmer">
-              <div className="top-nav-brand">
-                <div className="sidebar-logo mini">
-                  <Leaf size={18} color="#ffffff" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <span className="brand-title-small">AgriPulse</span>
-                  <span className="farmer-badge-pill">Farmer Edition</span>
-                </div>
-              </div>
+              <button type="button" className="top-nav-brand" aria-label="AgriPulse home" onClick={() => navigate('landing')}>
+                <span className="sidebar-logo mini"><Leaf size={18} color="#ffffff" strokeWidth={2.5} /></span>
+                <span className="brand-title-small">AgriPulse</span>
+              </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <button
-                  onClick={() => setViewMode('landing')}
-                  className="mode-toggle-btn"
-                  title="Return to Landing Page"
-                >
-                  <Home size={14} />
-                  <span>Home</span>
-                </button>
+              <div className="farmer-toolbar">
                 <HealthSentinel onStatusChange={(online) => setBackendOnline(online)} />
                 <button
                   onClick={() => setQrOpen(true)}
-                  className="mode-toggle-btn"
+                  className="mode-toggle-btn qr-mobile-btn"
                   style={{ padding: '6px 12px' }}
                   title="Open on Mobile Phone"
                 >
@@ -379,10 +375,11 @@ function App() {
                 <button
                   id="mode-toggle-btn"
                   className="mode-toggle-btn active"
-                  onClick={() => setIsFarmerMode(false)}
+                  aria-label="Switch to Expert Mode"
+                  onClick={() => navigate('app')}
                 >
                   <ArrowLeftRight size={14} />
-                  <span>Switch to Expert Mode</span>
+                  <span>Expert mode</span>
                 </button>
               </div>
             </header>
@@ -400,7 +397,7 @@ function App() {
               backendOnline={backendOnline}
               isOpen={sidebarOpen}
               onClose={closeMobileSidebar}
-              onGoHome={() => setViewMode('landing')}
+              onGoHome={() => navigate('landing')}
             />
 
             {/* Main Area */}
@@ -426,7 +423,7 @@ function App() {
 
                 <div className="top-nav-right">
                   <button
-                    onClick={() => setViewMode('landing')}
+                    onClick={() => navigate('landing')}
                     className="mode-toggle-btn"
                     title="Return to Landing Page"
                   >
@@ -461,7 +458,8 @@ function App() {
                   <button
                     id="mode-toggle-btn"
                     className="mode-toggle-btn"
-                    onClick={() => setIsFarmerMode(true)}
+                    aria-label="Farmer Mode"
+                    onClick={() => navigate('farmer')}
                   >
                     <Sprout size={15} />
                     <span>Farmer Mode</span>

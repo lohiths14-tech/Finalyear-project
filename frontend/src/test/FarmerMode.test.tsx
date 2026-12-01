@@ -20,9 +20,10 @@ describe('FarmerMode Component & Accessibility', () => {
     localStorage.removeItem('agri_uncertain_queue');
   });
 
-  it('renders the app title and farmer badge', () => {
+  it('labels the farmer workspace and its primary controls', () => {
     render(<FarmerMode addToast={addToast} backendOnline={true} />);
-    expect(screen.getAllByText(/AgriPulse/i)[0]).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/Farmer Mode/i)).toBeInTheDocument();
   });
 

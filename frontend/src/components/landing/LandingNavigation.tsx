@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowUpRight, Leaf, Menu, X } from 'lucide-react';
 
 interface LandingNavigationProps {
@@ -15,6 +15,7 @@ const links = [
 
 export default function LandingNavigation({ backendOnline, onEnterExpert }: LandingNavigationProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const statusLabel = backendOnline === null
     ? 'Checking service'
     : backendOnline
@@ -24,7 +25,12 @@ export default function LandingNavigation({ backendOnline, onEnterExpert }: Land
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="landing-header">
+    <header className="landing-header" onKeyDown={(event) => {
+      if (menuOpen && event.key === 'Escape') {
+        closeMenu();
+        menuButton.current?.focus();
+      }
+    }}>
       <div className="landing-header__inner">
         <a className="landing-brand" href="#top" aria-label="AgriPulse home" onClick={closeMenu}>
           <span className="landing-brand__mark" aria-hidden="true"><Leaf size={19} strokeWidth={2} /></span>
@@ -44,6 +50,7 @@ export default function LandingNavigation({ backendOnline, onEnterExpert }: Land
             Open dashboard <ArrowUpRight size={15} aria-hidden="true" />
           </button>
           <button
+            ref={menuButton}
             className="landing-menu-toggle"
             type="button"
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}

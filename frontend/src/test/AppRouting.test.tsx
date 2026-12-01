@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App, { getInitialRoute } from '../App';
 
@@ -96,6 +96,25 @@ describe('direct dashboard routing', () => {
 
     expect(window.location.search).toBe('?tab=history&campaign=spring');
     expect(screen.getByText('Active tab: history')).toBeInTheDocument();
+  });
+
+  it('restores the workspace after refresh and browser Back', async () => {
+    window.history.replaceState({}, '', '/?campaign=spring#platform');
+    const { unmount } = render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Enter farmer experience' }));
+    expect(window.location.search).toBe('?campaign=spring&mode=farmer');
+    expect(window.location.hash).toBe('');
+    unmount();
+    render(<App />);
+    expect(await screen.findByText('Farmer workspace active')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true });
+        window.history.back();
+      });
+    });
+    expect(await screen.findByRole('heading', { name: 'Landing experience' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#platform');
   });
 
   it('retains farmer and expert entry callbacks from the landing page', async () => {
