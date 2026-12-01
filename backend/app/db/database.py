@@ -2,6 +2,7 @@
 Async SQLite database — scan result persistence.
 """
 
+from datetime import UTC, datetime
 import os
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.schema import CreateColumn
 
 db_url = os.getenv("DATABASE_URL")
 if db_url:
@@ -37,69 +39,56 @@ class Base(DeclarativeBase):
     pass
 
 
-def _ensure_additive_columns(sync_conn) -> None:
-    """Safely add additive columns to existing SQLite/SQL tables on startup."""
-    inspector = inspect(sync_conn)
-    if not inspector.has_table("scans"):
-        return
-    cols = {c["name"] for c in inspector.get_columns("scans")}
-    if "plot_id" not in cols:
-        sync_conn.execute(text("ALTER TABLE scans ADD COLUMN plot_id VARCHAR"))
-    if "user_id" not in cols:
-        sync_conn.execute(text("ALTER TABLE scans ADD COLUMN user_id VARCHAR"))
-    if "deleted_at" not in cols:
-        sync_conn.execute(text("ALTER TABLE scans ADD COLUMN deleted_at DATETIME"))
-    idxs = {i["name"] for i in inspector.get_indexes("scans") if i.get("name")}
-    if "ix_scans_plot_id" not in idxs:
-        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_plot_id ON scans (plot_id)"))
-    if "ix_scans_user_id" not in idxs:
-        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_user_id ON scans (user_id)"))
-    if "ix_scans_deleted_at" not in idxs:
-        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_deleted_at ON scans (deleted_at)"))
+def utc_timestamp() -> datetime:
+    """UTC value for the existing TIMESTAMP WITHOUT TIME ZONE columns."""
+    return datetime.now(UTC).replace(tzinfo=None)
 
-    # Check if compound indexes exist, add with actual target columns if needed
-    compound_indexes = {
-        "ix_scans_scan_type_timestamp_user": "(scan_type, timestamp, user_id)",
-        "ix_scans_disease_type_timestamp": "(disease_type, timestamp)",
-        "ix_scans_plot_id_timestamp": "(plot_id, timestamp)",
-        "ix_scans_user_id_timestamp": "(user_id, timestamp)",
-    }
-    for idx_name, cols_sql in compound_indexes.items():
-        if idx_name not in idxs:
-            sync_conn.execute(text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON scans {cols_sql}"))
 
-    # Create audit_logs table if not exists
-    if not inspector.has_table("audit_logs"):
-        sync_conn.execute(
-            text("""
-            CREATE TABLE audit_logs (
-                id VARCHAR PRIMARY KEY,
-                timestamp DATETIME,
-                user_id VARCHAR,
-                username VARCHAR,
-                action VARCHAR NOT NULL,
-                resource_type VARCHAR,
-                resource_id VARCHAR,
-                ip_address VARCHAR,
-                user_agent VARCHAR,
-                request_id VARCHAR,
-                old_value TEXT,
-                new_value TEXT,
-                severity VARCHAR,
-                message TEXT
-            )
-        """)
-        )
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_audit_logs_action_timestamp ON audit_logs (action, timestamp)")
-        )
+def _initialize_schema(conn) -> None:
+    """Create fresh tables and bring pre-existing installations up to the ORM schema."""
+    from .audit_models import AuditLog
+    from .models import ScanResult, User
+
+    # Serialize the check-then-create operations across API replicas.
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("SELECT pg_advisory_xact_lock(hashtext('agrivision_schema'))"))
+    elif conn.dialect.name == "sqlite":
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+
+    Base.metadata.create_all(conn)
+    inspector = inspect(conn)
+    for table, additions in (
+        (ScanResult.__table__, ("plot_id", "user_id", "deleted_at")),
+        (User.__table__, ("email", "is_active", "is_superuser", "created_at", "updated_at", "last_login")),
+    ):
+        existing = {col["name"] for col in inspector.get_columns(table.name)}
+        for name in additions:
+            if name not in existing:
+                definition = CreateColumn(table.c[name]).compile(dialect=conn.dialect)
+                conn.exec_driver_sql(f"ALTER TABLE {table.name} ADD COLUMN {definition}")
+                if name in ("is_active", "is_superuser"):
+                    conn.execute(text(f"UPDATE users SET {name} = :value"), {"value": name == "is_active"})
+
+    # Older releases created three compound indexes with the right names but
+    # the same (scan_type, timestamp) columns. Check the definitions as well.
+    for table in (ScanResult.__table__, AuditLog.__table__):
+        existing = {idx["name"]: idx["column_names"] for idx in inspector.get_indexes(table.name)}
+        for index in table.indexes:
+            if existing.get(index.name) == list(index.columns.keys()):
+                continue
+            if index.name in existing:
+                index.drop(conn)
+            index.create(conn)
+
+    # create_all adds the unique email constraint only for new users tables.
+    email_constraints = inspector.get_unique_constraints("users")
+    if not any(item["column_names"] == ["email"] for item in email_constraints):
+        conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_email ON users (email)")
 
 
 async def init_db():
-    """Create all tables and ensure additive columns exist on startup."""
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-        await conn.run_sync(_ensure_additive_columns)
+        await conn.run_sync(_initialize_schema)
 
 
 async def get_db():

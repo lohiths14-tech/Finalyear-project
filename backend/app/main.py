@@ -71,13 +71,12 @@ async def verify_api_key(api_key: str = Security(api_key_header)):
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION}")
 
-    # Init SQLite tables with timeout guard
+    # Schema updates can take longer than a probe on an existing database.
     try:
-        async with asyncio.timeout(2.0):
-            await init_db()
+        await init_db()
         logger.info("Database initialised.")
     except Exception as e:
-        logger.warning(f"Database init warning / timeout: {e}")
+        logger.warning(f"Database initialization failed: {e}")
 
     # Load ML models in a thread if not already set
     if not getattr(app.state, "inference_service", None):
@@ -294,22 +293,11 @@ async def readiness_probe():
     """Kubernetes Readiness probe: validates database and inference engine readiness."""
     db_ok = False
     try:
-        from pathlib import Path
-        import sqlite3
-
-        candidate_paths = [
-            Path("backend/data/agrivision.db"),
-            Path("data/agrivision.db"),
-        ]
-        db_file = next((p for p in candidate_paths if p.exists()), None)
-        if db_file:
-            with sqlite3.connect(str(db_file), timeout=1.0) as s_conn:
-                s_conn.execute("SELECT 1")
-            db_ok = True
-        else:
-            db_ok = True  # Memory / freshly provisioned
+        async with asyncio.timeout(2.0), engine.connect() as conn:
+            await conn.execute(sa_text("SELECT id FROM scans LIMIT 1"))
+        db_ok = True
     except Exception:
-        pass
+        logger.warning("Readiness check: scans table unavailable.")
 
     svc = getattr(app.state, "inference_service", None)
     models_ok = svc is not None

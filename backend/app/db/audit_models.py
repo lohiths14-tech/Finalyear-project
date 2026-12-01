@@ -2,12 +2,11 @@
 Audit logging models for tracking sensitive operations.
 """
 
-from datetime import UTC, datetime
 import uuid
 
 from sqlalchemy import Column, DateTime, Index, String, Text
 
-from .database import Base
+from .database import Base, utc_timestamp
 
 
 class AuditLog(Base):
@@ -19,7 +18,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
-    timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)
+    timestamp = Column(DateTime, default=utc_timestamp, index=True)
 
     # User context
     user_id = Column(String, nullable=True, index=True)

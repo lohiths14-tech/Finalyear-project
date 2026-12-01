@@ -26,15 +26,12 @@ jobs:
 
       - name: Run tests
         run: |
-          pytest tests/ -v --tb=short \
-            --ignore=tests/test_deterministic_inference.py \
-            --ignore=tests/test_e2e_pipeline.py \
-            --ignore=tests/test_inference.py \
-            --ignore=tests/test_pipeline.py \
-            --ignore=tests/test_training.py
+          pytest tests/ -v --tb=short
         env:
           DATABASE_URL: sqlite+aiosqlite:///./test_agri.db
           AUTH_DISABLED: "true"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
 
   deploy-frontend:
     name: Deploy Frontend
@@ -58,7 +55,7 @@ jobs:
           npm ci
           npm run build
         env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL || 'http://localhost:8000' }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
       - name: Deploy to Vercel
         env:

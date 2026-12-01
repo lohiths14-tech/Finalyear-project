@@ -11,11 +11,11 @@ This test simulates:
 - Concurrent users with think time
 """
 
-import random
-import time
-from locust import HttpUser, task, between, events
 import io
 import os
+import random
+
+from locust import HttpUser, between, task
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Test Image Generation
@@ -77,7 +77,16 @@ def generate_synthetic_field_image():
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-class AgriPulseUser(HttpUser):
+class ApiUser(HttpUser):
+    abstract = True
+
+    def on_start(self):
+        api_key = os.environ.get("TEST_API_KEY")
+        if api_key:
+            self.client.headers.update({"X-API-Key": api_key})
+
+
+class AgriPulseUser(ApiUser):
     """
     Simulates a real user interacting with AgriPulse.
     
@@ -94,13 +103,6 @@ class AgriPulseUser(HttpUser):
     # Minimum number of users
     min_users = 10
     
-    def on_start(self):
-        """Called when a user starts."""
-        self.api_key = os.environ.get("TEST_API_KEY", "")
-        self.headers = {}
-        if self.api_key:
-            self.headers["X-API-Key"] = self.api_key
-    
     @task(30)
     def analyze_leaf(self):
         """Upload and analyze a leaf image."""
@@ -116,7 +118,6 @@ class AgriPulseUser(HttpUser):
         with self.client.post(
             "/api/v1/analyze/leaf",
             files=files,
-            headers=self.headers,
             catch_response=True,
         ) as response:
             if response.status_code == 200:
@@ -139,7 +140,6 @@ class AgriPulseUser(HttpUser):
         with self.client.post(
             "/api/v1/analyze/field",
             files=files,
-            headers=self.headers,
             catch_response=True,
         ) as response:
             if response.status_code == 200:
@@ -152,7 +152,6 @@ class AgriPulseUser(HttpUser):
         """View scan history."""
         with self.client.get(
             "/api/v1/history",
-            headers=self.headers,
             catch_response=True,
         ) as response:
             if response.status_code == 200:
@@ -165,7 +164,6 @@ class AgriPulseUser(HttpUser):
         """View health endpoint (lightweight)."""
         with self.client.get(
             "/api/v1/health",
-            headers=self.headers,
             catch_response=True,
         ) as response:
             if response.status_code == 200:
@@ -178,7 +176,6 @@ class AgriPulseUser(HttpUser):
         """View Prometheus metrics (lightweight)."""
         with self.client.get(
             "/api/v1/metrics",
-            headers=self.headers,
             catch_response=True,
         ) as response:
             if response.status_code == 200:
@@ -187,7 +184,7 @@ class AgriPulseUser(HttpUser):
                 response.failure(f"Status {response.status_code}")
 
 
-class HeavyUser(HttpUser):
+class HeavyUser(ApiUser):
     """
     User that performs more intensive operations.
     
@@ -209,55 +206,4 @@ class HeavyUser(HttpUser):
             self.client.post(
                 "/api/v1/analyze/leaf",
                 files=files,
-                headers=self.headers,
             )
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Event Handlers
-# ─────────────────────────────────────────────────────────────────────────────
-
-
-@events.request.add_listener
-def on_request(request_type, name, response_time, response_length, exception,
-               context, **kwargs):
-    """Log request metrics."""
-    if exception:
-        events.request_failure.fire(
-            request_type=request_type,
-            name=name,
-            response_time=response_time,
-            exception=exception,
-        )
-    else:
-        events.request_success.fire(
-            request_type=request_type,
-            name=name,
-            response_time=response_time,
-            response_length=response_length,
-        )
-
-
-@events.test_start.add_listener
-def on_test_start(environment, **kwargs):
-    """Called when test starts."""
-    print(f"\n📊 Starting load test: {environment.user_count} users")
-    print(f"   Ramp-up rate: {environment.runner.step_rate} users/sec")
-    print(f"   Target: {environment.runner.target_user_count} users\n")
-
-
-@events.test_stop.add_listener
-def on_test_stop(environment, **kwargs):
-    """Called when test stops."""
-    print("\n🏁 Test completed!")
-    
-    # Print summary
-    if environment.stats.total:
-        stats = environment.stats.total
-        print(f"   Total requests: {stats.num_requests}")
-        print(f"   Failures: {stats.num_failures}")
-        print(f"   Avg response time: {stats.avg_response_time:.2f}ms")
-        print(f"   Median: {stats.median_response_time:.2f}ms")
-        print(f"   95th percentile: {stats.get_response_time_percentile(0.95):.2f}ms")
-        print(f"   99th percentile: {stats.get_response_time_percentile(0.99):.2f}ms")
-        print(f"   Requests/sec: {stats.total_rps:.2f}\n")

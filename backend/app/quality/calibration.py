@@ -580,9 +580,7 @@ class OODDetector:
                     f"high_entropy ({score:.3f} > {self.entropy_threshold})",
                 )
         elif self.method in ["energy", "hybrid"]:
-            if (
-                score > self.energy_threshold
-            ):  # Modified logic: energy score should be typically negative for ID  # noqa: E501
+            if score > self.energy_threshold:  # Modified logic: energy score should be typically negative for ID  # noqa: E501
                 return (
                     True,
                     score,
