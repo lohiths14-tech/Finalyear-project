@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Map, History, Upload, Info } from 'lucide-react';
+import { Camera, Map, History, Upload, ChevronRight } from 'lucide-react';
 import { FarmerLanguageSelector } from './FarmerLanguageSelector';
 import type { Language, OfflineQueueItem } from '../../types';
 import type { TranslationDictionary } from './i18n';
@@ -31,19 +31,12 @@ export const FarmerHomeView: React.FC<FarmerHomeViewProps> = ({
 }) => {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="farmer-home">
-      <div style={{ background: 'var(--primary-glow)', border: '1px solid rgba(16,185,129,0.3)', padding: '12px 16px', borderRadius: 14, marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <Info size={20} color="var(--primary)" />
-        <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-          {t.tip}
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20, background: 'var(--bg-card)', padding: '14px 16px', borderRadius: 14, border: '1px solid var(--border)' }}>
-        <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>{t.welcome}</h2>
+      <header className="farmer-home__header" lang={lang}>
+        <h1>{t.welcome}</h1>
         <FarmerLanguageSelector lang={lang} onLanguageChange={onLanguageChange} />
-      </div>
+      </header>
 
-      <div style={{ display: 'grid', gap: 16 }}>
+      <div className="farmer-home__actions" lang={lang}>
         {offlineQueue.length > 0 && (
           <div style={{ display: 'grid', gap: 8 }}>
             <button type="button" className="action-card" onClick={() => onSyncQueue()} style={{ width: '100%', textAlign: 'left', background: 'var(--accent-glow)', borderColor: 'var(--accent)', cursor: 'pointer' }}>
@@ -66,31 +59,26 @@ export const FarmerHomeView: React.FC<FarmerHomeViewProps> = ({
           </div>
         )}
 
-        <label className="action-card" style={{ border: '2px solid var(--primary)', background: 'var(--primary-glow)', cursor: 'pointer', padding: 22 }}>
-          <Map size={44} color="var(--primary)" />
-          <div>
-            <div className="farmer-label" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>{t.scanField}</div>
-            <div className="farmer-sublabel" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.scanFieldSub}</div>
-          </div>
-          <input type="file" hidden accept="image/*" onChange={(e) => onScan(e, 'field')} />
+        <label className="action-card farmer-action farmer-action--field file-control">
+          <Map size={27} aria-hidden="true" />
+          <span><strong>{t.scanField}</strong><small>{t.scanFieldSub}</small></span>
+          <ChevronRight size={18} aria-hidden="true" />
+          <input type="file" className="sr-only" accept="image/*" onChange={(e) => onScan(e, 'field')} />
         </label>
 
-        <label className="action-card" style={{ background: 'var(--bg-card)', cursor: 'pointer', padding: 22 }}>
-          <Camera size={38} color="var(--accent)" />
-          <div>
-            <div className="farmer-label" style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)' }}>{t.scanLeaf}</div>
-            <div className="farmer-sublabel" style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t.scanLeafSub}</div>
-          </div>
-          <input type="file" hidden accept="image/*" capture="environment" onChange={(e) => onScan(e, 'leaf')} />
+        <label className="action-card farmer-action file-control">
+          <Camera size={27} aria-hidden="true" />
+          <span><strong>{t.scanLeaf}</strong><small>{t.scanLeafSub}</small></span>
+          <ChevronRight size={18} aria-hidden="true" />
+          <input type="file" className="sr-only" accept="image/*" capture="environment" onChange={(e) => onScan(e, 'leaf')} />
         </label>
 
-        <div className="action-card" onClick={onNavigateHistory} style={{ minHeight: 90, flexDirection: 'row', background: 'var(--bg-card)', cursor: 'pointer', padding: 18 }}>
-          <History size={28} color="var(--text-muted)" />
-          <div style={{ textAlign: 'left' }}>
-            <div className="farmer-label" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>{t.pastScans}</div>
-            <div className="farmer-sublabel" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>{t.pastScansSub}</div>
-          </div>
-        </div>
+        <button type="button" className="action-card farmer-action" onClick={onNavigateHistory}>
+          <History size={25} aria-hidden="true" />
+          <span><strong>{t.pastScans}</strong><small>{t.pastScansSub}</small></span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
+        <p className="farmer-home__tip">{t.tip}</p>
       </div>
     </motion.div>
   );

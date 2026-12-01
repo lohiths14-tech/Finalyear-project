@@ -93,7 +93,7 @@ export default function LandingSections({ onEnterFarmer, onEnterExpert }: Landin
         </motion.div>
         <motion.div className="landing-imagery__samples" variants={staggerVariants}>
           <motion.figure className="landing-sample landing-sample--field" variants={revealVariants}>
-            <img src="/images/agripulse-field-hero.png" alt="Illustrative rice paddy image; not a live field analysis" loading="lazy" />
+            <img src="/images/rice-field-680.webp" alt="Illustrative rice paddy image; not a live field analysis" loading="lazy" />
             <figcaption><span>FIELD IMAGE</span><span>Illustrative</span></figcaption>
           </motion.figure>
           <motion.figure className="landing-sample landing-sample--leaf" variants={revealVariants}>

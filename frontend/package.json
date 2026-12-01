@@ -13,6 +13,10 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-devanagari": "5.2.5",
+    "@fontsource-variable/noto-sans-kannada": "5.2.5",
+    "@fontsource-variable/noto-sans-tamil": "5.2.5",
+    "@fontsource-variable/noto-sans-telugu": "5.2.5",
     "@number-flow/react": "^0.6.2",
     "@types/leaflet": "^1.9.22",
     "axios": "^1.7.7",

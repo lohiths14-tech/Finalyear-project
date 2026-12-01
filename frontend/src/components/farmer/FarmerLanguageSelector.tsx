@@ -15,6 +15,7 @@ export const FarmerLanguageSelector: React.FC<FarmerLanguageSelectorProps> = ({
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       <Globe size={16} color="var(--primary)" />
       <select
+        aria-label="Language"
         value={lang}
         onChange={(e) => onLanguageChange(e.target.value as Language)}
         style={{
@@ -25,7 +26,7 @@ export const FarmerLanguageSelector: React.FC<FarmerLanguageSelectorProps> = ({
           padding: '6px 12px',
           fontSize: '0.88rem',
           fontWeight: 700,
-          outline: 'none',
+          minHeight: 44,
           cursor: 'pointer',
         }}
       >

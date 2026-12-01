@@ -1,5 +1,9 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import '@fontsource-variable/noto-sans-kannada/wght.css';
+import '@fontsource-variable/noto-sans-tamil/wght.css';
+import '@fontsource-variable/noto-sans-telugu/wght.css';
+import '@fontsource-variable/noto-sans-devanagari/wght.css';
 import apiClient from '../services/api';
 import type { FieldResult, LeafResult, FarmerView, Language, OfflineQueueItem } from '../types';
 import { I18N } from './farmer/i18n';
@@ -375,15 +379,10 @@ export default function FarmerMode({ addToast, backendOnline }: FarmerModeProps)
   return (
     <div className="farmer-app-viewport" style={{ maxWidth: 560, margin: '0 auto', padding: '20px 16px 60px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, background: 'var(--bg-card)', padding: '10px 16px', borderRadius: 12, border: '1px solid var(--border)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--text-primary)' }}>AgriPulse</span>
-          <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', background: 'var(--primary-glow)', padding: '2px 8px', borderRadius: 99 }}>
-            Farmer Mode · ರೈತ ಸೇವೆ
-          </span>
-        </div>
+        <span className="farmer-mode-title">Farmer Mode</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.76rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
-          <div className={`status-dot ${backendOnline ? 'green' : 'red'}`} />
-          <span>{backendOnline ? 'Online' : 'Offline'}</span>
+          {backendOnline !== null && <div className={`status-dot ${backendOnline ? 'green' : 'red'}`} />}
+          <span>{backendOnline === null ? 'Connecting…' : backendOnline ? 'Online' : 'Offline'}</span>
         </div>
       </div>
 

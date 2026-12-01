@@ -1,12 +1,12 @@
 import { useReducedMotion, motion } from 'framer-motion';
-import { ArrowDown, ArrowRight, Leaf } from 'lucide-react';
+import { ArrowDown, ArrowRight, ScanLine } from 'lucide-react';
 
 interface LandingHeroProps {
-  onExplore: () => void;
+  onEnterFarmer: () => void;
   onEnterExpert: () => void;
 }
 
-export default function LandingHero({ onExplore, onEnterExpert }: LandingHeroProps) {
+export default function LandingHero({ onEnterFarmer, onEnterExpert }: LandingHeroProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const interactionMotion = shouldReduceMotion ? undefined : { scale: 1.02 };
   const pressMotion = shouldReduceMotion ? undefined : { scale: 0.985 };
@@ -15,7 +15,9 @@ export default function LandingHero({ onExplore, onEnterExpert }: LandingHeroPro
     <section className="landing-hero" aria-labelledby="landing-title">
       <motion.img
         className="landing-hero__image"
-        src="/images/agripulse-field-hero.png"
+        src="/images/rice-field-1312.webp"
+        srcSet="/images/rice-field-680.webp 680w, /images/rice-field-1312.webp 1312w"
+        sizes="100vw"
         alt="Morning light over rows of young rice growing in a green paddy"
         fetchPriority="high"
         initial={shouldReduceMotion ? false : { opacity: 0.84, scale: 1.035 }}
@@ -29,20 +31,19 @@ export default function LandingHero({ onExplore, onEnterExpert }: LandingHeroPro
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: shouldReduceMotion ? 0 : 0.68, ease: 'easeOut' }}
       >
-        <div className="landing-eyebrow landing-eyebrow--light"><Leaf size={14} aria-hidden="true" /> Crop imagery, thoughtfully interpreted</div>
-        <h1 id="landing-title">A clearer view<br />of what&apos;s growing.</h1>
+        <h1 id="landing-title">Crop health,<br />in focus.</h1>
         <p className="landing-hero__description">
-          AgriPulse brings crop-image analysis, field-level views, and practical workflows together—so growers and teams can make sense of what they see.
+          Scan a rice leaf for signs of disease, or use a field photo to see where crops may need a closer look.
         </p>
         <div className="landing-hero__actions">
           <motion.button
             className="landing-button landing-button--primary"
             type="button"
-            onClick={onExplore}
+            onClick={onEnterFarmer}
             whileHover={interactionMotion}
             whileTap={pressMotion}
           >
-            Explore the platform <ArrowDown size={16} aria-hidden="true" />
+            Start a crop scan <ScanLine size={16} aria-hidden="true" />
           </motion.button>
           <motion.button
             className="landing-button landing-button--quiet"
@@ -51,7 +52,7 @@ export default function LandingHero({ onExplore, onEnterExpert }: LandingHeroPro
             whileHover={interactionMotion}
             whileTap={pressMotion}
           >
-            Open dashboard <ArrowRight size={15} aria-hidden="true" />
+            Expert dashboard <ArrowRight size={15} aria-hidden="true" />
           </motion.button>
         </div>
       </motion.div>

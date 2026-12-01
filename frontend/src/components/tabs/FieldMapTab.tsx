@@ -199,7 +199,7 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
       setScanning(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }, [addToast, imageUrl, onScanComplete]);
+  }, [addToast, imageUrl, onScanComplete, plotId]);
 
   const handleUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -211,21 +211,23 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
     try {
       setScanning(true);
       const res = await fetch('/samples/sample_field.jpg');
+      if (!res.ok) throw new Error('Sample image unavailable');
       const blob = await res.blob();
       const file = new File([blob], 'rice_field_demo.jpg', { type: 'image/jpeg' });
       await processFile(file);
-    } catch (e) {
-      console.error('Failed to load demo sample:', e);
+    } catch {
+      addToast('Could not load the sample photo. Try again or upload your own.', 'error');
+    } finally {
       setScanning(false);
     }
-  }, [processFile]);
+  }, [processFile, addToast]);
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) await processFile(file);
-  }, [processFile]);
+    if (file && !scanning && backendOnline !== false) await processFile(file);
+  }, [scanning, backendOnline, processFile]);
 
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setDragOver(true); };
   const handleDragLeave = () => setDragOver(false);
@@ -257,116 +259,47 @@ export default function FieldMapTab({ onScanComplete, backendOnline, addToast }:
   return (
     <MotionConfig reducedMotion="user">
     <div className="dashboard-container field-layout">
-      {/* ── HEADER ACTION CARD ── */}
-      <div className="card field-header-card">
-        <div className="field-header-card__left">
-          <h2 className="field-header-card__title">
-            <Activity color="var(--primary)" size={22} /> Field-Level Spatial Diagnosis
-          </h2>
-          <p className="field-header-card__sub">
-            Adaptive grid-based field analysis with scan-specific results and clearly labeled context.
-          </p>
-        </div>
-        <div className="field-header-card__actions">
-        {localResults && (
-            <>
-              <button
-                className="btn-icon btn-icon--primary"
-                onClick={() => setIsCertOpen(true)}
-              >
-                <Award size={15} /> Certificate
-              </button>
-              <button className="btn-icon" onClick={handlePrintReport}>
-                <Printer size={15} /> Export Report
-              </button>
-            </>
-          )}
-          <input
-            type="text"
-            value={plotId}
-            onChange={(e) => setPlotId(e.target.value)}
-            placeholder="Plot ID (optional)"
-            aria-label="Plot ID for multi-scan progression"
-            className="form-input"
-            style={{ width: 155, padding: '6px 10px', fontSize: '0.8rem' }}
-            disabled={scanning}
-          />
-          <button
-            type="button"
-            className="btn-icon btn-icon--primary"
-            onClick={handleLoadDemo}
-            disabled={scanning || backendOnline === false}
-            title="Load verified Rice Field Demo Scan"
-          >
-            <Sparkles size={15} /> Load Demo Scan
-          </button>
-          <label className={`btn-primary ${scanning || backendOnline === false ? 'btn-disabled' : ''}`}>
-            <Upload size={16} /> Upload Field Image
-            <input
-              ref={fileInputRef}
-              type="file"
-              hidden
-              accept="image/*"
-              disabled={scanning || backendOnline === false}
-              onChange={handleUpload}
-            />
-          </label>
-          {backendOnline === false && (
-            <span className="field-offline-warning">Backend offline</span>
-          )}
-        </div>
-      </div>
+      {!scanning && (
+        <section
+          className={`card field-intake ${localResults ? 'has-results' : ''} ${dragOver ? 'drag-over' : ''}`}
+          aria-labelledby="field-upload-title"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <div className="field-intake__form">
+            <h2 id="field-upload-title">{localResults ? 'Scan another field' : 'Scan a field photo'}</h2>
+            <p>Upload or drop a field image to map signs of crop disease.</p>
+            <label className="field-intake__plot">
+              <span>Plot ID <small>(optional)</small></span>
+              <input className="form-input" value={plotId} onChange={(e) => setPlotId(e.target.value)} placeholder="e.g. North field" />
+            </label>
+            <label className={`btn-primary file-control ${backendOnline === false ? 'btn-disabled' : ''}`}>
+              <Upload size={17} aria-hidden="true" /> Choose field image
+              <input ref={fileInputRef} className="sr-only" type="file" accept="image/*"
+                disabled={backendOnline === false} onChange={handleUpload} aria-describedby="field-file-hint" />
+            </label>
+            <small id="field-file-hint">JPG, PNG or WebP · Up to 20 MB</small>
+            {backendOnline === false && <p className="field-offline-warning" role="status">Scanning is unavailable while the service is offline.</p>}
+          </div>
+          <div className="field-intake__sample">
+            {!localResults && <img src="/samples/sample_field.jpg" alt="Sample photo of rice plots beside an irrigation channel" />}
+            <button type="button" className="btn-icon" disabled={backendOnline === false} onClick={handleLoadDemo}>
+              <Sparkles size={16} aria-hidden="true" /> Scan the sample photo
+            </button>
+            {localResults && (
+              <>
+                <button className="btn-icon" onClick={() => setIsCertOpen(true)}><Award size={15} /> Certificate</button>
+                <button className="btn-icon" onClick={handlePrintReport}><Printer size={15} /> Export report</button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {scanning ? (
         <InferenceProgress imageUrl={imageUrl} streamProgress={streamProgress} />
-      ) : !localResults ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div
-            className={`empty-state ${dragOver ? 'drag-over' : ''}`}
-            style={{ padding: '48px 24px', textAlign: 'center', cursor: 'pointer' }}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <div className="empty-state-icon-wrapper" style={{ margin: '0 auto 16px' }}>
-              <MapIcon size={36} color="var(--primary)" />
-            </div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '0 0 8px 0' }}>Ready for Field-Level Spatial Diagnostics</h3>
-            <p style={{ maxWidth: 520, margin: '0 auto 20px', color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.5 }}>
-              Upload high-altitude drone orthomosaics, satellite crops, or field photographs — or instantly examine our verified benchmark scan.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <label 
-                className={`btn-primary ${scanning || backendOnline === false ? 'btn-disabled' : ''}`} 
-                style={{ cursor: scanning || backendOnline === false ? 'not-allowed' : 'pointer' }}
-              >
-                <Upload size={16} /> Choose Field Image
-                <input 
-                  type="file" 
-                  hidden 
-                  accept="image/*" 
-                  disabled={scanning || backendOnline === false} 
-                  onChange={handleUpload} 
-                />
-              </label>
-              <button
-                type="button"
-                className="btn-icon"
-                onClick={handleLoadDemo}
-                disabled={scanning || backendOnline === false}
-                style={{ padding: '8px 18px', borderColor: 'var(--primary)', color: 'var(--primary)', background: 'var(--primary-glow)', display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}
-              >
-                <Sparkles size={16} /> Load Verified Drone Benchmark
-              </button>
-            </div>
-            <div style={{ marginTop: 24, display: 'flex', gap: 16, justifyContent: 'center', fontSize: '0.78rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
-                  <span>Adaptive grid analysis</span>
-                  <span>Image-based scan output</span>
-                  <span>Backend results shown as returned</span>
-            </div>
-          </div>
-        </div>
-      ) : (
+      ) : localResults && (
         <>
           {/* ── PHASE 6: DECISION ENGINE PANEL ── */}
           <div 
