@@ -92,10 +92,7 @@ class TemporalProgressionNet(nn.Module):
 
     def __init__(self, input_dim: int = 64, hidden_dim: int = 128, num_layers: int = 2):
         super().__init__()
-        self.lstm = nn.LSTM(
-            input_dim, hidden_dim, num_layers,
-            batch_first=True, dropout=0.2, bidirectional=True
-        )
+        self.lstm = nn.LSTM(input_dim, hidden_dim, num_layers, batch_first=True, dropout=0.2, bidirectional=True)
         self.fc = nn.Linear(hidden_dim * 2, 64)  # *2 for bidirectional
         self.dropout = nn.Dropout(0.2)
 
@@ -191,9 +188,7 @@ class FoundationVisionEncoder(nn.Module):
             nn.LayerNorm(feature_dim),
         )
 
-    def _load_encoder(
-        self, weights_path: str | Path | None = None
-    ) -> nn.Module:
+    def _load_encoder(self, weights_path: str | Path | None = None) -> nn.Module:
         logger = logging.getLogger(__name__)
         candidates = []
         if weights_path:
@@ -202,9 +197,7 @@ class FoundationVisionEncoder(nn.Module):
             [
                 Path("backend/model_weights/dinov2_vits14_pretrain.pth"),
                 Path("model_weights/dinov2_vits14_pretrain.pth"),
-                Path(__file__).resolve().parent.parent.parent
-                / "model_weights"
-                / "dinov2_vits14_pretrain.pth",
+                Path(__file__).resolve().parent.parent.parent / "model_weights" / "dinov2_vits14_pretrain.pth",
             ]
         )
 
@@ -295,8 +288,7 @@ class GraphTransformer(nn.Module):
         self.num_heads = num_heads
         self.head_dim = out_channels // num_heads
         assert out_channels % num_heads == 0, (
-            f"out_channels ({out_channels}) must be divisible by "
-            f"num_heads ({num_heads})"
+            f"out_channels ({out_channels}) must be divisible by num_heads ({num_heads})"
         )
 
         self.q_proj = nn.Linear(in_channels, out_channels)
@@ -307,9 +299,7 @@ class GraphTransformer(nn.Module):
         self.dropout = nn.Dropout(dropout)
         self.scale = math.sqrt(self.head_dim)
 
-    def forward(
-        self, x: torch.Tensor, adj: torch.Tensor
-    ) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, adj: torch.Tensor) -> torch.Tensor:
         """
         Args:
             x: (N, in_channels) — node features
@@ -380,9 +370,7 @@ class TemporalTransformer(nn.Module):
         self.input_dim = input_dim
 
         # Learnable positional encoding
-        self.pos_embedding = nn.Parameter(
-            torch.randn(1, max_seq_len, input_dim) * 0.02
-        )
+        self.pos_embedding = nn.Parameter(torch.randn(1, max_seq_len, input_dim) * 0.02)
 
         encoder_layer = nn.TransformerEncoderLayer(
             d_model=input_dim,
@@ -392,9 +380,7 @@ class TemporalTransformer(nn.Module):
             batch_first=True,
             activation="gelu",
         )
-        self.transformer_encoder = nn.TransformerEncoder(
-            encoder_layer, num_layers=num_layers
-        )
+        self.transformer_encoder = nn.TransformerEncoder(encoder_layer, num_layers=num_layers)
         self.output_proj = nn.Linear(input_dim, 64)
         self.layer_norm = nn.LayerNorm(input_dim)
 

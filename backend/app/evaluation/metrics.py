@@ -137,9 +137,7 @@ class RegressionMetrics(NamedTuple):
 
 class SpatialConsistency(NamedTuple):
     clustering_coherence: float  # 0–1, how clustered the infected regions are
-    hotspot_stability: (
-        float  # 0–1, overlap between consecutive analysis passes
-    )
+    hotspot_stability: float  # 0–1, overlap between consecutive analysis passes
     boundary_smoothness: float  # lower = smoother edges
 
 
@@ -167,11 +165,7 @@ def _dice_coefficient(pred_mask: np.ndarray, gt_mask: np.ndarray) -> float:
     pred_u8 = pred_mask.astype(np.uint8)
     gt_u8 = gt_mask.astype(np.uint8)
     intersection = np.sum(pred_u8 & gt_u8)
-    return (
-        (2 * intersection) / (np.sum(pred_u8) + np.sum(gt_u8))
-        if (np.sum(pred_u8) + np.sum(gt_u8)) > 0
-        else 0.0
-    )
+    return (2 * intersection) / (np.sum(pred_u8) + np.sum(gt_u8)) if (np.sum(pred_u8) + np.sum(gt_u8)) > 0 else 0.0
 
 
 def _iou_per_class(
@@ -223,9 +217,7 @@ def _hausdorff(pred_mask: np.ndarray, gt_mask: np.ndarray) -> float:
 
     # Approximate Hausdorff: 95th percentile of min distances
     def min_distances(from_pts, to_pts):
-        dists = np.linalg.norm(
-            from_pts[:, np.newaxis, :] - to_pts[np.newaxis, :, :], axis=2
-        )
+        dists = np.linalg.norm(from_pts[:, np.newaxis, :] - to_pts[np.newaxis, :, :], axis=2)
         return dists.min(axis=1)
 
     d1 = min_distances(pred_pts, gt_pts)
@@ -271,11 +263,7 @@ class ModelEvaluator:
         self.all_severity_preds.append(severity_pred)
         self.all_severity_gt.append(severity_gt)
         if confidence_scores is not None and len(confidence_scores) > 0:
-            healthy_prob = (
-                float(confidence_scores[0])
-                if 0 < len(confidence_scores)
-                else 0.0
-            )
+            healthy_prob = float(confidence_scores[0]) if 0 < len(confidence_scores) else 0.0
             self.all_healthy_confidence.append(healthy_prob)
 
     def compute_classification(self) -> ClassificationMetrics:
@@ -293,24 +281,10 @@ class ModelEvaluator:
         labels_arr = np.array(self.all_labels)
 
         accuracy = float(accuracy_score(labels_arr, preds_arr))
-        macro_f1 = float(
-            f1_score(labels_arr, preds_arr, average="macro", zero_division=0)
-        )
-        weighted_f1 = float(
-            f1_score(
-                labels_arr, preds_arr, average="weighted", zero_division=0
-            )
-        )
-        macro_precision = float(
-            precision_score(
-                labels_arr, preds_arr, average="macro", zero_division=0
-            )
-        )
-        macro_recall = float(
-            recall_score(
-                labels_arr, preds_arr, average="macro", zero_division=0
-            )
-        )
+        macro_f1 = float(f1_score(labels_arr, preds_arr, average="macro", zero_division=0))
+        weighted_f1 = float(f1_score(labels_arr, preds_arr, average="weighted", zero_division=0))
+        macro_precision = float(precision_score(labels_arr, preds_arr, average="macro", zero_division=0))
+        macro_recall = float(recall_score(labels_arr, preds_arr, average="macro", zero_division=0))
         class_labels = list(range(len(self.classes)))
         cm = sk_cm(labels_arr, preds_arr, labels=class_labels)
 
@@ -398,9 +372,7 @@ class ModelEvaluator:
 
         # Per-class IoU/Dice
         class_names = list(set(r["class_idx"] for r in self.seg_results))
-        ious_per_class = _iou_per_class(
-            self.pred_masks, self.gt_masks, [f"class_{c}" for c in class_names]
-        )
+        ious_per_class = _iou_per_class(self.pred_masks, self.gt_masks, [f"class_{c}" for c in class_names])
         dices_per_class: dict[str, float] = {}
 
         return SegmentationMetrics(
@@ -427,15 +399,11 @@ class ModelEvaluator:
 
         infected_mask = gt >= self.disease_threshold
         if infected_mask.sum() > 0:
-            mae_inf = float(
-                np.mean(np.abs(preds[infected_mask] - gt[infected_mask]))
-            )
+            mae_inf = float(np.mean(np.abs(preds[infected_mask] - gt[infected_mask])))
         else:
             mae_inf = mae
 
-        return RegressionMetrics(
-            mae=mae, rmse=rmse, r2=r2, mae_infected_only=mae_inf
-        )
+        return RegressionMetrics(mae=mae, rmse=rmse, r2=r2, mae_infected_only=mae_inf)
 
     # ── Spatial consistency ─────────────────────────────────────────────────
 
@@ -463,10 +431,7 @@ class ModelEvaluator:
                 centroids.append((np.mean(xs), np.mean(ys)))
         if len(centroids) >= 2:
             shifts = [
-                np.linalg.norm(
-                    np.array(centroids[i]) - np.array(centroids[i + 1])
-                )
-                for i in range(len(centroids) - 1)
+                np.linalg.norm(np.array(centroids[i]) - np.array(centroids[i + 1])) for i in range(len(centroids) - 1)
             ]
             max_shift = max(shifts) if shifts else 0.0
             hotspot_stability = max(0.0, 1.0 - max_shift / 100.0)
@@ -477,9 +442,7 @@ class ModelEvaluator:
         kernel = np.ones((3, 3), np.uint8)
         smooths = []
         for mask in self.pred_masks:
-            edge = mask.astype(np.uint8) ^ cv2.erode(
-                mask.astype(np.uint8), kernel
-            )
+            edge = mask.astype(np.uint8) ^ cv2.erode(mask.astype(np.uint8), kernel)
             perimeter = np.sum(edge)
             area = np.sum(mask)
             ratio = perimeter / area if area > 0 else 0.0
@@ -549,9 +512,7 @@ class ModelEvaluator:
         brier = float(np.mean(np.sum((probs - one_hot) ** 2, axis=1)))
 
         eps = 1e-12
-        true_probs = np.array(
-            [probs[i, labels[i]] for i in range(n) if labels[i] < n_classes]
-        )
+        true_probs = np.array([probs[i, labels[i]] for i in range(n) if labels[i] < n_classes])
         if len(true_probs) > 0:
             nll = float(-np.mean(np.log(np.clip(true_probs, eps, 1.0))))
         else:
@@ -584,15 +545,9 @@ class ModelEvaluator:
         if n == 0:
             return CalibrationMetrics(0.0, 0.0, 0.0, 0.0, 0.0)
 
-        ece, mce = self._compute_equal_width_ece(
-            confidences, accuracies, num_bins
-        )
-        adaptive_ece = self._compute_adaptive_ece(
-            confidences, accuracies, num_bins, n
-        )
-        brier, nll = self._compute_brier_nll(
-            probs, labels, probs.shape[1], n
-        )
+        ece, mce = self._compute_equal_width_ece(confidences, accuracies, num_bins)
+        adaptive_ece = self._compute_adaptive_ece(confidences, accuracies, num_bins, n)
+        brier, nll = self._compute_brier_nll(probs, labels, probs.shape[1], n)
 
         return CalibrationMetrics(
             ece=ece,
@@ -648,15 +603,9 @@ class ModelEvaluator:
                 "mae_infected_only": round(reg_metrics.mae_infected_only, 2),
             },
             "spatial_consistency": {
-                "clustering_coherence": round(
-                    sp_metrics.clustering_coherence, 3
-                ),
-                "hotspot_stability": round(
-                    sp_metrics.hotspot_stability, 3
-                ),
-                "boundary_smoothness": round(
-                    sp_metrics.boundary_smoothness, 3
-                ),
+                "clustering_coherence": round(sp_metrics.clustering_coherence, 3),
+                "hotspot_stability": round(sp_metrics.hotspot_stability, 3),
+                "boundary_smoothness": round(sp_metrics.boundary_smoothness, 3),
             },
         }
 

@@ -8,7 +8,6 @@ Endpoints:
   GET /api/v1/environment/news     — Indian agriculture disease news
 """
 
-
 from fastapi import APIRouter, Query, Request
 
 from ...core.limiter import limiter
@@ -79,11 +78,9 @@ async def get_environment_data(
     # Run all three external calls concurrently
     import asyncio
 
-    weather_task  = external_api_service.get_weather(effective_lat, effective_lon)
+    weather_task = external_api_service.get_weather(effective_lat, effective_lon)
     location_task = external_api_service.get_location_name(effective_lat, effective_lon)
-    pests_task    = external_api_service.get_pest_occurrences(
-        effective_lat, effective_lon, radius_km
-    )
+    pests_task = external_api_service.get_pest_occurrences(effective_lat, effective_lon, radius_km)
 
     weather_data, location_data, pest_data = await asyncio.gather(
         weather_task,
@@ -97,7 +94,8 @@ async def get_environment_data(
         "default_location_note": (
             "No coordinates provided. Showing data for Shivamogga, Karnataka "
             "(PESITM / Malnad Agricultural Region). Allow browser location for field-specific data."
-            if using_default else None
+            if using_default
+            else None
         ),
         "coordinates": {
             "lat": effective_lat,

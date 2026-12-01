@@ -43,8 +43,6 @@ def get_farmer_translation(disease_key: str, lang: str = "en") -> dict:
 
     return {
         "label": lang_dict.get(simplified_key, lang_dict["Healthy"]),
-        "advice": lang_dict.get(
-            f"{simplified_key}_adv", lang_dict["Healthy_adv"]
-        ),
+        "advice": lang_dict.get(f"{simplified_key}_adv", lang_dict["Healthy_adv"]),
         "alert": lang_dict.get("VillageAlert", ""),
     }

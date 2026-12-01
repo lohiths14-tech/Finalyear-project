@@ -209,9 +209,7 @@ class BlendedStitcher:
             # Expand pred_mask to tile size if needed
             pm = pred_mask.astype(np.float64)
             if pm.shape != (tile.h, tile.w):
-                pm_resized = cv2.resize(
-                    pm, (tile.w, tile.h), interpolation=cv2.INTER_LINEAR
-                )
+                pm_resized = cv2.resize(pm, (tile.w, tile.h), interpolation=cv2.INTER_LINEAR)
                 pm = pm_resized
 
             self.accumulator[y0:y1, x0:x1] += pm * W
@@ -334,9 +332,7 @@ class AerialSegmentationProcessor:
         if tile_size:
             self.strategy.tile_size = tile_size
         self.strategy.overlap_px = int(self.strategy.tile_size * overlap_ratio)
-        self.strategy.stride = (
-            self.strategy.tile_size - self.strategy.overlap_px
-        )
+        self.strategy.stride = self.strategy.tile_size - self.strategy.overlap_px
         self.strategy._tiles = None  # Force recompute
         self.min_veg_ratio = min_veg_ratio
         self.stitcher = BlendedStitcher(image.shape[:2])
@@ -361,12 +357,8 @@ class AerialSegmentationProcessor:
         img_f = patch.astype(np.float32) / 255.0
         r, g, b = img_f[:, :, 2], img_f[:, :, 1], img_f[:, :, 0]
         exg = 2.0 * g - r - b
-        exg_u8 = cv2.normalize(exg, None, 0, 255, cv2.NORM_MINMAX).astype(
-            np.uint8
-        )
-        _, mask = cv2.threshold(
-            exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
-        )
+        exg_u8 = cv2.normalize(exg, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        _, mask = cv2.threshold(exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         veg_ratio = float(mask.sum() / mask.size)
         return mask, veg_ratio
 
@@ -381,9 +373,7 @@ class AerialSegmentationProcessor:
         process_ms: float = 0.0,
     ):
         """Register a tile inference result for stitching."""
-        self.stitcher.add_tile_prediction(
-            tile, pred_mask, confidence, severity
-        )
+        self.stitcher.add_tile_prediction(tile, pred_mask, confidence, severity)
         ngvc_hash = ""
         if ngvc is not None:
             ngvc_hash = hashlib.md5(ngvc.tobytes()).hexdigest()[:8]
@@ -411,15 +401,11 @@ class AerialSegmentationProcessor:
         seg_map, conf_map, sev_map = self.stitcher.finalize()
 
         # Connected-component cleanup
-        seg_clean = BoundaryRefiner.connected_component_filter(
-            seg_map, min_area_px=min_component_area
-        )
+        seg_clean = BoundaryRefiner.connected_component_filter(seg_map, min_area_px=min_component_area)
 
         # Boundary refinement
         if boundary_refinement:
-            seg_clean, conf_map, sev_map = BoundaryRefiner.refine_boundary(
-                seg_clean, conf_map, sev_map
-            )
+            seg_clean, conf_map, sev_map = BoundaryRefiner.refine_boundary(seg_clean, conf_map, sev_map)
 
         # Build region analysis for GraphSAGE
         region_analysis = self._build_region_analysis(seg_clean, sev_map)
@@ -453,9 +439,7 @@ class AerialSegmentationProcessor:
             contour_mask = np.zeros_like(seg_map)
             contour_mask[mask] = 255
             perimeter = cv2.arcLength(
-                cv2.findContours(
-                    contour_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-                )[0],
+                cv2.findContours(contour_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0],
                 True,
             )
 
@@ -471,9 +455,7 @@ class AerialSegmentationProcessor:
                     "area_px": int(area_px),
                     "avg_severity": round(avg_severity, 2),
                     "perimeter_px": round(perimeter, 1),
-                    "boundary_ratio": round(
-                        perimeter / (np.sqrt(area_px) * 4 + 1e-6), 3
-                    ),
+                    "boundary_ratio": round(perimeter / (np.sqrt(area_px) * 4 + 1e-6), 3),
                     "x_percent": round(centroid_x / self.w * 100, 2),
                     "y_percent": round(centroid_y / self.h * 100, 2),
                     "connections": [],  # Filled by spatial graph builder
@@ -557,9 +539,7 @@ class MultiScaleRefiner:
         if kernel_h < 3 or kernel_w < 3:
             return coarse_severity  # Too small for refinement
 
-        local_std = standard_deviation(
-            coarse_severity, size=(kernel_h, kernel_w)
-        )
+        local_std = standard_deviation(coarse_severity, size=(kernel_h, kernel_w))
 
         # Identify ambiguous regions
         ambiguous_mask = (local_std > uncertainty_threshold).astype(np.uint8)

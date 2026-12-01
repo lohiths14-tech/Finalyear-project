@@ -51,22 +51,10 @@ class MetricTracker:
         self.batches += 1
 
     def compute(self) -> dict:
-        acc = (
-            accuracy_score(self.all_targets, self.all_preds)
-            if self.all_targets
-            else 0.0
-        )
-        f1 = (
-            f1_score(self.all_targets, self.all_preds, average="macro")
-            if self.all_targets
-            else 0.0
-        )
+        acc = accuracy_score(self.all_targets, self.all_preds) if self.all_targets else 0.0
+        f1 = f1_score(self.all_targets, self.all_preds, average="macro") if self.all_targets else 0.0
 
-        cm = (
-            confusion_matrix(self.all_targets, self.all_preds).tolist()
-            if self.all_targets
-            else []
-        )
+        cm = confusion_matrix(self.all_targets, self.all_preds).tolist() if self.all_targets else []
 
         # Brier Score (approximated for multi-class by one-vs-rest average)
         brier = 0.0
@@ -80,19 +68,11 @@ class MetricTracker:
             brier = brier_sum / num_classes
 
         # Expected Calibration Error (ECE) - Simple 10-bin approximation
-        ece = (
-            self._compute_ece(
-                np.array(self.all_probs), np.array(self.all_targets)
-            )
-            if self.all_targets
-            else 0.0
-        )
+        ece = self._compute_ece(np.array(self.all_probs), np.array(self.all_targets)) if self.all_targets else 0.0
 
         sev_mae = 0.0
         if self.all_sev_targets:
-            sev_mae = mean_absolute_error(
-                self.all_sev_targets, self.all_sev_preds
-            )
+            sev_mae = mean_absolute_error(self.all_sev_targets, self.all_sev_preds)
 
         avg_loss = self.total_loss / self.batches if self.batches > 0 else 0.0
 
@@ -106,9 +86,7 @@ class MetricTracker:
             "ece": ece,
         }
 
-    def _compute_ece(
-        self, probs: np.ndarray, targets: np.ndarray, n_bins: int = 10
-    ) -> float:
+    def _compute_ece(self, probs: np.ndarray, targets: np.ndarray, n_bins: int = 10) -> float:
         if len(probs) == 0:
             return 0.0
 

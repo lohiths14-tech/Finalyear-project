@@ -42,9 +42,7 @@ class ModelRegistry:
         try:
             import mlflow
 
-            with mlflow.start_run(
-                run_name=f"train-{datetime.now(UTC).isoformat()}"
-            ):
+            with mlflow.start_run(run_name=f"train-{datetime.now(UTC).isoformat()}"):
                 for key, val in metrics.items():
                     mlflow.log_metric(key, val)
                 for key, val in tags.items():
@@ -54,9 +52,7 @@ class ModelRegistry:
 
                 # Register model
                 model_uri = f"runs:/{mlflow.active_run().info.run_id}/model"
-                registered = mlflow.register_model(
-                    model_uri, "AgriVisionDiseaseModel"
-                )
+                registered = mlflow.register_model(model_uri, "AgriVisionDiseaseModel")
 
                 # Stage: start as Staging, promote via API after validation
                 client = mlflow.tracking.MlflowClient()
@@ -130,9 +126,7 @@ class ModelRegistry:
             drifts[feature] = round(rel_change, 4)
 
         max_drift_feature = max(drifts, key=drifts.get) if drifts else None
-        max_drift_value = (
-            drifts.get(max_drift_feature, 0) if max_drift_feature else 0
-        )
+        max_drift_value = drifts.get(max_drift_feature, 0) if max_drift_feature else 0
 
         return {
             "drifted": max_drift_value > 0.25,
@@ -166,9 +160,7 @@ class ModelRegistry:
             client = self._client
             if not client:
                 return None
-            versions = client.get_latest_versions(
-                "AgriVisionDiseaseModel", stages=["Production"]
-            )
+            versions = client.get_latest_versions("AgriVisionDiseaseModel", stages=["Production"])
             return versions[0].version if versions else None
         except Exception:
             return None
@@ -179,9 +171,7 @@ class ModelRegistry:
             client = self._client
             if not client:
                 return
-            client.transition_model_version_stage(
-                "AgriVisionDiseaseModel", int(version), stage="Production"
-            )
+            client.transition_model_version_stage("AgriVisionDiseaseModel", int(version), stage="Production")
         except Exception:
             pass
 

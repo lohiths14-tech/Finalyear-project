@@ -71,9 +71,7 @@ async def analyze_leaf(
     try:
         t0 = time.perf_counter()
         loop = asyncio.get_running_loop()
-        results = await loop.run_in_executor(
-            None, partial(svc.analyze_leaf, image)
-        )
+        results = await loop.run_in_executor(None, partial(svc.analyze_leaf, image))
         elapsed = time.perf_counter() - t0
 
         logger.info(
@@ -92,9 +90,7 @@ async def analyze_leaf(
                 "what_to_do": "Please try again with a clear photo in better light, or ask a human expert.",  # noqa: E501
             }
         else:
-            results["farmer_friendly"] = translate_to_farmer_language(
-                results["disease_type"], results["confidence"]
-            )
+            results["farmer_friendly"] = translate_to_farmer_language(results["disease_type"], results["confidence"])
 
         scan = ScanResult(
             id=str(uuid.uuid4()),
@@ -105,27 +101,21 @@ async def analyze_leaf(
             confidence=results["confidence"],
             spread_risk=None,
             treatment=results["treatment"],
-            full_results=json.dumps(
-                {k: v for k, v in results.items() if k != "ngvc"}
-            ),
+            full_results=json.dumps({k: v for k, v in results.items() if k != "ngvc"}),
         )
         db.add(scan)
         await db.commit()
 
         results["scan_id"] = scan.id
         # Add a mandatory disclaimer (Step 10)
-        results["disclaimer"] = (
-            "AI suggestion only. Always consult a local expert for high-stakes decisions."  # noqa: E501
-        )
+        results["disclaimer"] = "AI suggestion only. Always consult a local expert for high-stakes decisions."  # noqa: E501
 
         return results
 
     except HTTPException:
         raise
     except Exception:
-        logger.exception(
-            f"[{request_id}] Unhandled error during leaf analysis"
-        )
+        logger.exception(f"[{request_id}] Unhandled error during leaf analysis")
         raise HTTPException(500, "Internal inference error.")
 
 
@@ -160,4 +150,3 @@ async def agronomy_consult(
         "question": payload.question,
         "answer": answer,
     }
-

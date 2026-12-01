@@ -59,11 +59,7 @@ class QualityScores:
     def is_acceptable(self) -> bool:
         from ..core.config import settings
 
-        iqi_min = float(
-            settings.thresholds.get("quality", {}).get(
-                "iqi_min_acceptable", 0.55
-            )
-        )
+        iqi_min = float(settings.thresholds.get("quality", {}).get("iqi_min_acceptable", 0.55))
         return self.overall >= iqi_min
 
     def to_dict(self) -> dict:
@@ -155,9 +151,7 @@ class ImageQualityAssessor:
             return float(mean_brightness / self.BRIGHTNESS_LO) * 0.5
         elif mean_brightness > self.BRIGHTNESS_HI:
             # Overexposed: penalize above threshold
-            excess = (mean_brightness - self.BRIGHTNESS_HI) / (
-                255 - self.BRIGHTNESS_HI
-            )
+            excess = (mean_brightness - self.BRIGHTNESS_HI) / (255 - self.BRIGHTNESS_HI)
             return max(0.0, 1.0 - excess * 0.5)
         else:
             # Good range — normalize to 0–1
@@ -220,9 +214,7 @@ class ImageQualityAssessor:
         ratio = dark_pixels / total
         # Optimal is ~15–30% shadow (natural canopy shade), bad above 45%
         if ratio <= 0.15:
-            score = (
-                0.7 + ratio * 2
-            )  # slight penalty for too little shadow (unnatural)
+            score = 0.7 + ratio * 2  # slight penalty for too little shadow (unnatural)
         elif ratio <= 0.30:
             score = 1.0  # natural range
         elif ratio <= self.MAX_SHADOW_RATIO:
@@ -239,12 +231,8 @@ class ImageQualityAssessor:
         img_f = image.astype(np.float32) / 255.0
         r, g, b = img_f[:, :, 2], img_f[:, :, 1], img_f[:, :, 0]
         exg = 2.0 * g - r - b
-        exg_u8 = cv2.normalize(exg, None, 0, 255, cv2.NORM_MINMAX).astype(
-            np.uint8
-        )
-        _, veg_mask = cv2.threshold(
-            exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
-        )
+        exg_u8 = cv2.normalize(exg, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        _, veg_mask = cv2.threshold(exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         coverage = float(veg_mask.sum()) / veg_mask.size
 
         if self.field_mode:
@@ -275,9 +263,7 @@ class FarmerFeedbackGenerator:
 
         if scores.blur < float(qt.get("blur_max", 0.4)):
             issues.append("blurry")
-            suggestions.append(
-                "Hold the camera steady or ensure the leaf is in focus."
-            )
+            suggestions.append("Hold the camera steady or ensure the leaf is in focus.")
         if scores.brightness < float(qt.get("brightness_min", 0.5)):
             issues.append("poor lighting")
             suggestions.append(
@@ -285,14 +271,10 @@ class FarmerFeedbackGenerator:
             )
         if scores.noise < float(qt.get("noise_max", 0.5)):
             issues.append("grainy")
-            suggestions.append(
-                "Improve lighting to reduce digital noise in the image."
-            )
+            suggestions.append("Improve lighting to reduce digital noise in the image.")
         if scores.contrast < float(qt.get("contrast_min", 0.4)):
             issues.append("low contrast")
-            suggestions.append(
-                "Ensure the leaf has clear distinction from the background."
-            )
+            suggestions.append("Ensure the leaf has clear distinction from the background.")
         if scores.resolution < float(qt.get("resolution_min", 0.3)):
             issues.append("low resolution")
             suggestions.append(
@@ -300,12 +282,8 @@ class FarmerFeedbackGenerator:
             )
         if scores.shadow_ratio < float(qt.get("shadow_ratio_min", 0.4)):
             issues.append("excessive shadows")
-            suggestions.append(
-                "Avoid casting shadows on the leaf during capture."
-            )
-        if scores.vegetation_coverage < float(
-            qt.get("vegetation_coverage_min", 0.3)
-        ):
+            suggestions.append("Avoid casting shadows on the leaf during capture.")
+        if scores.vegetation_coverage < float(qt.get("vegetation_coverage_min", 0.3)):
             issues.append("not enough vegetation")
             suggestions.append("Make sure the leaf fills most of the frame.")
 
@@ -363,17 +341,9 @@ class FarmerFeedbackGenerator:
         disease_label: str,
     ) -> dict:
         qual_fb = FarmerFeedbackGenerator.generate_quality_feedback(
-            QualityScores(
-                **{
-                    k: v
-                    for k, v in quality.items()
-                    if k not in ("overall", "acceptable")
-                }
-            )
+            QualityScores(**{k: v for k, v in quality.items() if k not in ("overall", "acceptable")})
         )
-        conf_fb = FarmerFeedbackGenerator.generate_confidence_feedback(
-            inference_confidence
-        )
+        conf_fb = FarmerFeedbackGenerator.generate_confidence_feedback(inference_confidence)
 
         # Overall reliability
         reliability_score = quality["overall"] * (inference_confidence / 100.0)

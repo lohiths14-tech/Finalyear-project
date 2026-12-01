@@ -31,9 +31,7 @@ class AgriPulseDataset(Dataset):
     into a standardized format. Applies automatic deduplication and cleaning.
     """
 
-    def __init__(
-        self, data_dirs: dict[str, str], transform=None, is_train: bool = True
-    ):
+    def __init__(self, data_dirs: dict[str, str], transform=None, is_train: bool = True):
         """
         data_dirs: Dictionary mapping dataset source to root directory path.
                    e.g., {"paddy_doctor": "/path/to/paddy", "plant_village": "/path/to/pv", ...}
@@ -46,15 +44,11 @@ class AgriPulseDataset(Dataset):
             [
                 transforms.Resize((518, 518)),
                 transforms.ToTensor(),
-                transforms.Normalize(
-                    mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)
-                ),
+                transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
             ]
         )
 
-        self.cleaner = DataCleaner(
-            target_classes=DISEASE_CLASSES, allow_pseudo_severity=False
-        )
+        self.cleaner = DataCleaner(target_classes=DISEASE_CLASSES, allow_pseudo_severity=False)
         self.samples: list[dict[str, Any]] = []
 
         self.report = {
@@ -82,7 +76,7 @@ class AgriPulseDataset(Dataset):
                 "paddy_doctor": "leaf",
                 "plant_village": "leaf",
                 "plantdoc": "leaf",
-                "uav_rice_field": "field"
+                "uav_rice_field": "field",
             }
             context = context_map.get(source)
             if not context:
@@ -91,16 +85,13 @@ class AgriPulseDataset(Dataset):
                 )
                 context = "unknown"
 
-            raw_samples = self._parse_standard_folder_structure(
-                root_dir, source, context)
+            raw_samples = self._parse_standard_folder_structure(root_dir, source, context)
 
             # Clean and add to unified list
             added = 0
             for sample in raw_samples:
                 # Harmonize label
-                harmonized_label = self.cleaner.harmonize_label(
-                    sample["raw_label"]
-                )
+                harmonized_label = self.cleaner.harmonize_label(sample["raw_label"])
                 if harmonized_label == "Unknown":
                     self.report["unknown_labels"] += 1
                     continue  # Drop unmappable classes
@@ -165,9 +156,7 @@ class AgriPulseDataset(Dataset):
             json.dump(meta, f, indent=4)
         logger.info(f"Dataset metadata saved to {path}")
 
-    def _parse_standard_folder_structure(
-        self, root_dir: str, dataset_name: str, context: str
-    ) -> list[dict]:
+    def _parse_standard_folder_structure(self, root_dir: str, dataset_name: str, context: str) -> list[dict]:
         """
         Parses a dataset where images are stored in folders named after their class.
         Returns a list of uncleaned dicts.

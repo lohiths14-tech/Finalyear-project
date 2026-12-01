@@ -24,7 +24,7 @@ describe('InferenceProgress', () => {
   });
 
   it('shows a percentage only when supplied by the backend', () => {
-    render(<InferenceProgress imageUrl={null} streamProgress={{ stage: 'analysis', progress: 42, percent: 42, message: 'Analyzing image' }} />);
+    render(<InferenceProgress imageUrl={null} streamProgress={{ stage: 'analysis', percent: 42, message: 'Analyzing image' }} />);
     expect(screen.getByRole('progressbar', { name: /backend-reported/i })).toHaveAttribute('aria-valuenow', '42');
   });
 });

@@ -18,9 +18,7 @@ def setup_logging() -> logging.Logger:
     log_dir = os.environ.get("LOG_DIR", "./logs")
     try:
         os.makedirs(log_dir, exist_ok=True)
-        file_handler = logging.FileHandler(
-            os.path.join(log_dir, "agrivision.log")
-        )
+        file_handler = logging.FileHandler(os.path.join(log_dir, "agrivision.log"))
         file_handler.setFormatter(formatter)
         handlers.append(file_handler)
     except OSError:

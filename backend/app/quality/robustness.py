@@ -32,18 +32,14 @@ class RobustnessCondition:
 
 ROBUSTNESS_CONDITIONS = [
     # Lighting conditions
-    RobustnessCondition(
-        "low_light", "lighting", (0.3, 0.7), "Underexposure: image too dark"
-    ),
+    RobustnessCondition("low_light", "lighting", (0.3, 0.7), "Underexposure: image too dark"),
     RobustnessCondition(
         "overexposure",
         "lighting",
         (0.3, 0.7),
         "Overexposure: bright white washout",
     ),
-    RobustnessCondition(
-        "uneven_illumination", "lighting", (0.4, 0.8), "Strong corner shading"
-    ),
+    RobustnessCondition("uneven_illumination", "lighting", (0.4, 0.8), "Strong corner shading"),
     RobustnessCondition(
         "harsh_sunlight",
         "lighting",
@@ -69,13 +65,9 @@ ROBUSTNESS_CONDITIONS = [
         (3.0, 10.0),
         "Out-of-focus blur (depth-of-field limits)",
     ),
-    RobustnessCondition(
-        "gaussian_blur", "blur", (1.5, 5.0), "Mild Gaussian smoothing"
-    ),
+    RobustnessCondition("gaussian_blur", "blur", (1.5, 5.0), "Mild Gaussian smoothing"),
     # Noise conditions
-    RobustnessCondition(
-        "high_iso_noise", "noise", (15.0, 30.0), "High ISO sensor noise"
-    ),
+    RobustnessCondition("high_iso_noise", "noise", (15.0, 30.0), "High ISO sensor noise"),
     RobustnessCondition(
         "compression_artifacts",
         "noise",
@@ -83,12 +75,8 @@ ROBUSTNESS_CONDITIONS = [
         "JPEG/MPEG compression artifacts",
     ),
     # Weather / atmosphere
-    RobustnessCondition(
-        "fog_haze", "weather", (0.3, 0.7), "Atmospheric haze / fog"
-    ),
-    RobustnessCondition(
-        "rain_droplets", "weather", (0.3, 0.6), "Water droplets on lens"
-    ),
+    RobustnessCondition("fog_haze", "weather", (0.3, 0.7), "Atmospheric haze / fog"),
+    RobustnessCondition("rain_droplets", "weather", (0.3, 0.6), "Water droplets on lens"),
     RobustnessCondition(
         "dust_contamination",
         "weather",
@@ -102,25 +90,13 @@ ROBUSTNESS_CONDITIONS = [
         (5.0, 15.0),
         "Pitch/roll from drone flight",
     ),
-    RobustnessCondition(
-        "rotation", "geometric", (10.0, 30.0), "Arbitrary rotation"
-    ),
-    RobustnessCondition(
-        "scale_variation", "geometric", (0.5, 0.8), "Scale down (zoom out)"
-    ),
-    RobustnessCondition(
-        "scale_variation_hi", "geometric", (1.2, 1.5), "Scale up (zoom in)"
-    ),
+    RobustnessCondition("rotation", "geometric", (10.0, 30.0), "Arbitrary rotation"),
+    RobustnessCondition("scale_variation", "geometric", (0.5, 0.8), "Scale down (zoom out)"),
+    RobustnessCondition("scale_variation_hi", "geometric", (1.2, 1.5), "Scale up (zoom in)"),
     # Content / occlusion
-    RobustnessCondition(
-        "leaf_occlusion", "content", (0.1, 0.3), "Overlapping leaf overlay"
-    ),
-    RobustnessCondition(
-        "soil_overlap", "content", (0.15, 0.35), "Soil patch overlay"
-    ),
-    RobustnessCondition(
-        "shadow_overlay", "content", (0.2, 0.4), "Heavy shadow region"
-    ),
+    RobustnessCondition("leaf_occlusion", "content", (0.1, 0.3), "Overlapping leaf overlay"),
+    RobustnessCondition("soil_overlap", "content", (0.15, 0.35), "Soil patch overlay"),
+    RobustnessCondition("shadow_overlay", "content", (0.2, 0.4), "Heavy shadow region"),
     RobustnessCondition(
         "background_noise",
         "content",
@@ -171,44 +147,28 @@ def _register_degradation(name):
     def decorator(func):
         _DEGRADATIONS[name] = func
         return func
+
     return decorator
 
 
 @_register_degradation("low_light")
-def _apply_low_light(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_low_light(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     factor = 1.0 - strength * 0.7
     img = np.clip(img.astype(np.float32) * factor, 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("overexposure")
-def _apply_overexposure(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_overexposure(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     img_f = img.astype(np.float32) / 255.0
     # Compress highlights
-    img_f = np.where(
-        img_f > 0.7, 0.7 + (img_f - 0.7) * (1 - strength * 0.5), img_f
-    )
+    img_f = np.where(img_f > 0.7, 0.7 + (img_f - 0.7) * (1 - strength * 0.5), img_f)
     img = np.clip(img_f * 255, 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("uneven_illumination")
-def _apply_uneven_illumination(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_uneven_illumination(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     overlay = np.ones_like(img, dtype=np.float32)
     cx, cy = w // 2, h // 2
     radius = int(min(w, h) * 0.8 * strength)
@@ -219,39 +179,23 @@ def _apply_uneven_illumination(
         (0.3 + strength * 0.3, 0.3 + strength * 0.3, 0.3 + strength * 0.3),
         -1,
     )
-    img = np.clip(img.astype(np.float32) * overlay, 0, 255).astype(
-        np.uint8
-    )
+    img = np.clip(img.astype(np.float32) * overlay, 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("harsh_sunlight")
-def _apply_harsh_sunlight(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_harsh_sunlight(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     img_f = img.astype(np.float32) / 255.0
-    hsv = cv2.cvtColor(
-        (img_f * 255).astype(np.uint8), cv2.COLOR_BGR2HSV
-    ).astype(np.float32)
+    hsv = cv2.cvtColor((img_f * 255).astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
     hsv[:, :, 1] = np.clip(hsv[:, :, 1] * (1 + strength * 0.4), 0, 255)
     hsv[:, :, 2] = np.clip(hsv[:, :, 2] * (1 + strength * 0.2), 0, 255)
-    img = cv2.cvtColor(
-        np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR
-    ).astype(np.float32)
+    img = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
     img = np.clip(img, 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("mixed_lighting")
-def _apply_mixed_lighting(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_mixed_lighting(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     mask = np.zeros((h, w), dtype=np.float32)
     for _ in range(int(3 * strength)):
         cx = rng.integers(0, w)
@@ -263,19 +207,12 @@ def _apply_mixed_lighting(
         dy = (y - cy) / (ry + 1e-6)
         brightness = np.exp(-(dx * dx + dy * dy)) * strength
         mask += brightness * 0.3
-    img = np.clip(img.astype(np.float32) * (1.0 - mask), 0, 255).astype(
-        np.uint8
-    )
+    img = np.clip(img.astype(np.float32) * (1.0 - mask), 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("motion_blur")
-def _apply_motion_blur(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_motion_blur(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     ksize = int(strength * 2) + 3
     if ksize % 2 == 0:
         ksize += 1
@@ -293,12 +230,7 @@ def _apply_motion_blur(
 
 
 @_register_degradation("defocus_blur")
-def _apply_defocus_blur(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_defocus_blur(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     ksize = int(strength * 2) + 3
     if ksize % 2 == 0:
         ksize += 1
@@ -309,12 +241,7 @@ def _apply_defocus_blur(
 
 
 @_register_degradation("gaussian_blur")
-def _apply_gaussian_blur(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_gaussian_blur(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     ksize = int(strength) + 3
     if ksize % 2 == 0:
         ksize += 1
@@ -323,12 +250,7 @@ def _apply_gaussian_blur(
 
 
 @_register_degradation("high_iso_noise")
-def _apply_high_iso_noise(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_high_iso_noise(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     sigma = strength * 10
     noise = rng.normal(0, sigma, size=img.shape, dtype=np.float32)
     img = np.clip(img.astype(np.float32) + noise, 0, 255).astype(np.uint8)
@@ -336,46 +258,27 @@ def _apply_high_iso_noise(
 
 
 @_register_degradation("compression_artifacts")
-def _apply_compression_artifacts(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_compression_artifacts(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     # Simulate block artifacts via downsampling + upsampling
     scale = 1.0 - strength * 0.3
     new_w, new_h = int(w * scale), int(h * scale)
     if new_w > 32 and new_h > 32:
-        small = cv2.resize(
-            img, (new_w, new_h), interpolation=cv2.INTER_AREA
-        )
+        small = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
         img = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
     return img
 
 
 @_register_degradation("fog_haze")
-def _apply_fog_haze(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_fog_haze(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     img_f = img.astype(np.float32) / 255.0
     fog = np.ones_like(img_f) * 0.9 * strength
-    img = (
-        np.clip(img_f * (1 - strength * 0.5) + fog * strength, 0, 1) * 255
-    )
+    img = np.clip(img_f * (1 - strength * 0.5) + fog * strength, 0, 1) * 255
     img = img.astype(np.uint8)
     return img
 
 
 @_register_degradation("rain_droplets")
-def _apply_rain_droplets(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_rain_droplets(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     overlay = img.copy()
     for _ in range(int(20 * strength)):
         cx = rng.integers(0, w)
@@ -387,12 +290,7 @@ def _apply_rain_droplets(
 
 
 @_register_degradation("dust_contamination")
-def _apply_dust_contamination(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_dust_contamination(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     for _ in range(int(50 * strength)):
         cx = rng.integers(0, w)
         cy = rng.integers(0, h)
@@ -407,12 +305,7 @@ def _apply_dust_contamination(
 
 
 @_register_degradation("perspective_tilt")
-def _apply_perspective_tilt(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_perspective_tilt(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     roll = strength * 10
     M = cv2.getRotationMatrix2D((w // 2, h // 2), roll, 1.0)
     img = cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
@@ -420,12 +313,7 @@ def _apply_perspective_tilt(
 
 
 @_register_degradation("rotation")
-def _apply_rotation(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_rotation(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     angle = strength * 30
     M = cv2.getRotationMatrix2D((w // 2, h // 2), angle, 1.0)
     img = cv2.warpAffine(img, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
@@ -433,46 +321,27 @@ def _apply_rotation(
 
 
 @_register_degradation("scale_variation")
-def _apply_scale_variation(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_scale_variation(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     scale = 1.0 - strength * 0.4
     new_w, new_h = int(w * scale), int(h * scale)
     if new_w > 32 and new_h > 32:
-        small = cv2.resize(
-            img, (new_w, new_h), interpolation=cv2.INTER_AREA
-        )
+        small = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
         img = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
     return img
 
 
 @_register_degradation("scale_variation_hi")
-def _apply_scale_variation_hi(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_scale_variation_hi(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     scale = 1.0 + strength * 0.4
     new_w, new_h = int(w * scale), int(h * scale)
     if new_w < w * 2 and new_h < h * 2:
-        small = cv2.resize(
-            img, (new_w, new_h), interpolation=cv2.INTER_AREA
-        )
+        small = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
         img = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
     return img
 
 
 @_register_degradation("leaf_occlusion")
-def _apply_leaf_occlusion(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_leaf_occlusion(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     overlay = img.copy()
     for _ in range(int(2 * strength) + 1):
         cx = rng.integers(w // 8, 7 * w // 8)
@@ -494,12 +363,7 @@ def _apply_leaf_occlusion(
 
 
 @_register_degradation("soil_overlap")
-def _apply_soil_overlap(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_soil_overlap(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     for _ in range(int(2 * strength) + 1):
         x = rng.integers(w // 10, 8 * w // 10)
         y = rng.integers(h // 10, 8 * h // 10)
@@ -521,12 +385,7 @@ def _apply_soil_overlap(
 
 
 @_register_degradation("shadow_overlay")
-def _apply_shadow_overlay(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_shadow_overlay(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     mask = np.zeros((h, w), dtype=np.float32)
     cx = rng.integers(w // 4, 3 * w // 4)
     cy = rng.integers(h // 4, 3 * h // 4)
@@ -536,19 +395,12 @@ def _apply_shadow_overlay(
     dx = (x - cx) / (rx + 1e-6)
     dy = (y - cy) / (ry + 1e-6)
     mask = np.exp(-(dx * dx + dy * dy)) * strength
-    img = np.clip(
-        img.astype(np.float32) * (1.0 - mask * 0.6), 0, 255
-    ).astype(np.uint8)
+    img = np.clip(img.astype(np.float32) * (1.0 - mask * 0.6), 0, 255).astype(np.uint8)
     return img
 
 
 @_register_degradation("background_noise")
-def _apply_background_noise(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_background_noise(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     # Replace random rectangular regions with non-plant colors
     for _ in range(int(3 * strength) + 1):
         x = rng.integers(0, max(1, w - 20))
@@ -565,12 +417,7 @@ def _apply_background_noise(
 
 
 @_register_degradation("low_resolution")
-def _apply_low_resolution(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_low_resolution(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     scale = max(0.2, strength * 0.4)
     new_w, new_h = max(32, int(w * scale)), max(32, int(h * scale))
     small = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_AREA)
@@ -579,12 +426,7 @@ def _apply_low_resolution(
 
 
 @_register_degradation("mixed_healthy_diseased")
-def _apply_mixed_healthy_diseased(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_mixed_healthy_diseased(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     # Split image: top half normal, bottom half darker/more desaturated
     img_f = img.astype(np.float32)
     mid = h // 2
@@ -594,26 +436,17 @@ def _apply_mixed_healthy_diseased(
 
 
 @_register_degradation("multiple_diseases")
-def _apply_multiple_diseases(
-        img: np.ndarray,
-        strength: float,
-        rng,
-        w: int,
-        h: int) -> np.ndarray:
+def _apply_multiple_diseases(img: np.ndarray, strength: float, rng, w: int, h: int) -> np.ndarray:
     # Create two disease-like regions with different color shifts
     img_f = img.astype(np.float32)
     top_mask = np.zeros_like(img_f)
     top_mask[: h // 3, :] = 1.0
     bottom_mask = np.zeros_like(img_f)
-    bottom_mask[2 * h // 3:, :] = 1.0
+    bottom_mask[2 * h // 3 :, :] = 1.0
     img_f = img_f * (1 - top_mask * strength * 0.3)
-    hsv = cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(
-        np.float32
-    )
+    hsv = cv2.cvtColor(img.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
     hsv[:, :, 0] = (hsv[:, :, 0] + strength * 15) % 180
-    img_f2 = cv2.cvtColor(
-        np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR
-    ).astype(np.float32)
+    img_f2 = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
     img = np.clip(img_f2, 0, 255).astype(np.uint8)
     return img
 
@@ -687,12 +520,8 @@ class RobustnessReport:
             cats[r.category].append(r)
         return {
             cat: {
-                "avg_accuracy_delta": round(
-                    np.mean([r.accuracy_delta for r in rs]), 4
-                ),
-                "avg_stability": round(
-                    np.mean([r.stability_score for r in rs]), 3
-                ),
+                "avg_accuracy_delta": round(np.mean([r.accuracy_delta for r in rs]), 4),
+                "avg_stability": round(np.mean([r.stability_score for r in rs]), 3),
                 "num_conditions": len(rs),
             }
             for cat, rs in cats.items()
@@ -796,9 +625,7 @@ class RobustnessEvaluator:
             degraded = apply_degradation(img, condition_name, strength)
             try:
                 result = inference_fn(degraded)
-                conf = result.get(
-                    "confidence", result.get("confidence_raw", 0.0)
-                )
+                conf = result.get("confidence", result.get("confidence_raw", 0.0))
                 pred = result.get("disease_type", "")
                 predictions.append(pred)
                 confidences.append(conf / 100.0)
@@ -811,14 +638,8 @@ class RobustnessEvaluator:
 
         # Simple stability: fraction of consistent predictions
         if predictions:
-            most_common = (
-                max(set(predictions), key=predictions.count)
-                if predictions
-                else ""
-            )
-            stability = sum(1 for p in predictions if p == most_common) / len(
-                predictions
-            )
+            most_common = max(set(predictions), key=predictions.count) if predictions else ""
+            stability = sum(1 for p in predictions if p == most_common) / len(predictions)
         else:
             stability = 0.0
 
@@ -848,8 +669,7 @@ class RobustnessEvaluator:
             print("\n⚠️  Failure Modes:")
             for fm in report.failure_modes[:5]:
                 print(
-                    f"  - {fm['condition']} ({fm['category']}): "
-                    f"{fm['accuracy_drop']:+.1%} at severity {fm['severity']}"
+                    f"  - {fm['condition']} ({fm['category']}): {fm['accuracy_drop']:+.1%} at severity {fm['severity']}"
                 )
 
         print("\nPer-Category:")

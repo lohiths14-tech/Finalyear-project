@@ -122,21 +122,20 @@ jobs:
         working-directory: backend
         run: pip install -r requirements.txt locust
 
-      - name: Start backend
+      - name: Start backend & run load test
         working-directory: backend
-        run: |
-          uvicorn app.main:app --host 0.0.0.0 --port 8000 &
-          sleep 5
         env:
           DATABASE_URL: sqlite+aiosqlite:///./test_agri.db
           AUTH_DISABLED: "true"
-
-      - name: Run load test
         run: |
-          locust -f backend/scripts/load_test.py \
+          uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+          UVICORN_PID=$!
+          trap "kill $UVICORN_PID 2>/dev/null || true" EXIT
+          sleep 5
+          locust -f scripts/load_test.py \
             --headless -u 20 -r 5 --run-time 30s \
             --host http://localhost:8000 \
-            --html backend/performance-report.html || true
+            --html performance-report.html || true
 
       - name: Upload performance report
         uses: actions/upload-artifact@v4

@@ -24,9 +24,9 @@ from ..core.logger import logger
 _TIMEOUT = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
 
 # ─── Crop season detection (Indian Kharif / Rabi / Zaid) ────────────────────
-_KHARIF_MONTHS = {6, 7, 8, 9, 10, 11}   # June – November
-_RABI_MONTHS   = {11, 12, 1, 2, 3, 4}   # November – April
-_ZAID_MONTHS   = {4, 5, 6}              # April – June (minor summer season)
+_KHARIF_MONTHS = {6, 7, 8, 9, 10, 11}  # June – November
+_RABI_MONTHS = {11, 12, 1, 2, 3, 4}  # November – April
+_ZAID_MONTHS = {4, 5, 6}  # April – June (minor summer season)
 
 
 def _get_crop_season(month: int) -> str:
@@ -47,9 +47,7 @@ class ExternalAPIService:
     # ────────────────────────────────────────────────────────────────────────
     # 1. Open-Meteo — Weather + Agro-meteorological variables
     # ────────────────────────────────────────────────────────────────────────
-    async def get_weather(
-        self, lat: float, lon: float
-    ) -> dict[str, Any]:
+    async def get_weather(self, lat: float, lon: float) -> dict[str, Any]:
         """
         Fetch real-time weather and agro-meteorological data from Open-Meteo.
         Returns temperature, humidity, rainfall, wind speed, soil temp,
@@ -87,21 +85,21 @@ class ExternalAPIService:
                 raw = response.json()
 
             current = raw.get("current", {})
-            hourly  = raw.get("hourly", {})
-            daily   = raw.get("daily", {})
+            hourly = raw.get("hourly", {})
+            daily = raw.get("daily", {})
 
             # Soil temperature (first hour value)
             soil_temps = hourly.get("soil_temperature_0cm", [])
-            soil_temp  = soil_temps[0] if soil_temps else None
+            soil_temp = soil_temps[0] if soil_temps else None
 
             # ET0 evapotranspiration (first hour value — mm/hr)
             et0_list = hourly.get("et0_fao_evapotranspiration", [])
-            et0      = et0_list[0] if et0_list else None
+            et0 = et0_list[0] if et0_list else None
 
             # Disease-risk flags based on ICAR thresholds
-            temp    = current.get("temperature_2m")
+            temp = current.get("temperature_2m")
             humidity = current.get("relative_humidity_2m")
-            rain    = current.get("rain", 0) or 0
+            rain = current.get("rain", 0) or 0
 
             disease_risk_weather = "Low"
             if humidity is not None and temp is not None:
@@ -112,16 +110,18 @@ class ExternalAPIService:
 
             # 3-day forecast summary
             daily_precip = daily.get("precipitation_sum", [])
-            daily_max    = daily.get("temperature_2m_max", [])
-            daily_min    = daily.get("temperature_2m_min", [])
+            daily_max = daily.get("temperature_2m_max", [])
+            daily_min = daily.get("temperature_2m_min", [])
             forecast_days = []
             for i in range(min(3, len(daily_precip))):
-                forecast_days.append({
-                    "day": i + 1,
-                    "precip_mm": daily_precip[i] if i < len(daily_precip) else None,
-                    "temp_max":  daily_max[i]    if i < len(daily_max)    else None,
-                    "temp_min":  daily_min[i]    if i < len(daily_min)    else None,
-                })
+                forecast_days.append(
+                    {
+                        "day": i + 1,
+                        "precip_mm": daily_precip[i] if i < len(daily_precip) else None,
+                        "temp_max": daily_max[i] if i < len(daily_max) else None,
+                        "temp_min": daily_min[i] if i < len(daily_min) else None,
+                    }
+                )
 
             now_month = datetime.now().month
             season = _get_crop_season(now_month)
@@ -132,16 +132,16 @@ class ExternalAPIService:
                 "coordinates": {"lat": lat, "lon": lon},
                 "season": season,
                 "current": {
-                    "temperature_c":        temp,
-                    "feels_like_c":         current.get("apparent_temperature"),
+                    "temperature_c": temp,
+                    "feels_like_c": current.get("apparent_temperature"),
                     "relative_humidity_pct": humidity,
-                    "precipitation_mm":     current.get("precipitation"),
-                    "rain_mm":              rain,
-                    "wind_speed_kmh":       current.get("wind_speed_10m"),
-                    "weather_code":         current.get("weather_code"),
+                    "precipitation_mm": current.get("precipitation"),
+                    "rain_mm": rain,
+                    "wind_speed_kmh": current.get("wind_speed_10m"),
+                    "weather_code": current.get("weather_code"),
                 },
                 "agro": {
-                    "soil_temperature_c":       soil_temp,
+                    "soil_temperature_c": soil_temp,
                     "et0_evapotranspiration_mm": et0,
                 },
                 "disease_risk_from_weather": disease_risk_weather,
@@ -161,9 +161,7 @@ class ExternalAPIService:
     # ────────────────────────────────────────────────────────────────────────
     # 2. Nominatim (OpenStreetMap) — Reverse Geocoding
     # ────────────────────────────────────────────────────────────────────────
-    async def get_location_name(
-        self, lat: float, lon: float
-    ) -> dict[str, Any]:
+    async def get_location_name(self, lat: float, lon: float) -> dict[str, Any]:
         """
         Reverse geocode GPS coordinates to Indian district, state, and country
         using Nominatim (OpenStreetMap). No API key required.
@@ -200,8 +198,8 @@ class ExternalAPIService:
                 or address.get("town")
                 or address.get("city")
             )
-            state    = address.get("state", "")
-            country  = address.get("country", "")
+            state = address.get("state", "")
+            country = address.get("country", "")
             postcode = address.get("postcode", "")
 
             # Build a clean location string
@@ -251,10 +249,10 @@ class ExternalAPIService:
           - Scirpophaga incertulas (Yellow Stem Borer)
         """
         PATHOGENS = {
-            "Magnaporthe oryzae":    "Rice Blast pathogen",
-            "Bipolaris oryzae":      "Brown Spot pathogen",
-            "Xanthomonas oryzae":    "Bacterial Blight pathogen",
-            "Nilaparvata lugens":    "Brown Planthopper (BPH)",
+            "Magnaporthe oryzae": "Rice Blast pathogen",
+            "Bipolaris oryzae": "Brown Spot pathogen",
+            "Xanthomonas oryzae": "Bacterial Blight pathogen",
+            "Nilaparvata lugens": "Brown Planthopper (BPH)",
             "Scirpophaga incertulas": "Yellow Stem Borer",
         }
 
@@ -267,10 +265,10 @@ class ExternalAPIService:
                         "https://api.gbif.org/v1/occurrence/search",
                         params={
                             "scientificName": species,
-                            "decimalLatitude":  f"{lat - 0.5},{lat + 0.5}",
+                            "decimalLatitude": f"{lat - 0.5},{lat + 0.5}",
                             "decimalLongitude": f"{lon - 0.5},{lon + 0.5}",
-                            "country": "IN",   # India only
-                            "limit": 1,        # We only need the count
+                            "country": "IN",  # India only
+                            "limit": 1,  # We only need the count
                         },
                     )
                     response.raise_for_status()
@@ -280,9 +278,12 @@ class ExternalAPIService:
                         "label": label,
                         "occurrence_count_nearby": count,
                         "risk_level": (
-                            "High" if count >= 10
-                            else "Moderate" if count >= 3
-                            else "Low" if count >= 1
+                            "High"
+                            if count >= 10
+                            else "Moderate"
+                            if count >= 3
+                            else "Low"
+                            if count >= 1
                             else "None recorded"
                         ),
                     }
@@ -294,21 +295,22 @@ class ExternalAPIService:
                         "risk_level": "Data unavailable",
                     }
 
-        any_available = any(
-            v.get("occurrence_count_nearby") is not None
-            for v in results.values()
-        )
+        any_available = any(v.get("occurrence_count_nearby") is not None for v in results.values())
 
-        return {
-            "available": any_available,
-            "source": "GBIF — Global Biodiversity Information Facility (gbif.org)",
-            "search_radius_km": radius_km,
-            "country_filter": "India (IN)",
-            "pathogens": results,
-        } if any_available else {
-            "available": False,
-            "reason": "GBIF pest occurrence data unavailable.",
-        }
+        return (
+            {
+                "available": any_available,
+                "source": "GBIF — Global Biodiversity Information Facility (gbif.org)",
+                "search_radius_km": radius_km,
+                "country_filter": "India (IN)",
+                "pathogens": results,
+            }
+            if any_available
+            else {
+                "available": False,
+                "reason": "GBIF pest occurrence data unavailable.",
+            }
+        )
 
     # ────────────────────────────────────────────────────────────────────────
     # 4. GNews — Indian Agriculture Disease News
@@ -335,7 +337,7 @@ class ExternalAPIService:
         params = {
             "q": query,
             "lang": "en",
-            "country": "in",   # India
+            "country": "in",  # India
             "max": max_articles,
             "apikey": api_key,
             "in": "title,description",
@@ -350,10 +352,10 @@ class ExternalAPIService:
             articles = data.get("articles", [])
             clean_articles = [
                 {
-                    "title":       a.get("title"),
+                    "title": a.get("title"),
                     "description": a.get("description"),
-                    "source":      a.get("source", {}).get("name"),
-                    "url":         a.get("url"),
+                    "source": a.get("source", {}).get("name"),
+                    "url": a.get("url"),
                     "published_at": a.get("publishedAt"),
                 }
                 for a in articles

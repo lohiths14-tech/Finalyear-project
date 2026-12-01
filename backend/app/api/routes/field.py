@@ -40,21 +40,13 @@ router = APIRouter()
 def _build_field_health_message(infection_rate: float) -> str:
     """Return farmer-readable field status based on infected canopy rate."""
     if infection_rate > 30:
-        return (
-            f"Watch out! {infection_rate:.0f}% of your field is affected. "
-            "Focus your treatment in the Red areas."
-        )
+        return f"Watch out! {infection_rate:.0f}% of your field is affected. Focus your treatment in the Red areas."
     if infection_rate > 5:
-        return (
-            f"{infection_rate:.0f}% of your field shows signs of stress. "
-            "Keep a close eye on the Yellow areas."
-        )
+        return f"{infection_rate:.0f}% of your field shows signs of stress. Keep a close eye on the Yellow areas."
     return "Your field looks mostly healthy. Great job!"
 
 
-async def _attach_real_plot_progression(
-    db: AsyncSession, plot_id: str | None, results: dict
-) -> str | None:
+async def _attach_real_plot_progression(db: AsyncSession, plot_id: str | None, results: dict) -> str | None:
     """Attach chronological progression ONLY from real prior scans of the same plot."""
     normalized_plot = plot_id.strip()[:64] if plot_id and plot_id.strip() else None
     if not normalized_plot:
@@ -75,11 +67,7 @@ async def _attach_real_plot_progression(
 
     progression = []
     for idx, row in enumerate(prior_scans, start=1):
-        label = (
-            row.timestamp.strftime("%m-%d %H:%M")
-            if row.timestamp
-            else f"Scan {idx}"
-        )
+        label = row.timestamp.strftime("%m-%d %H:%M") if row.timestamp else f"Scan {idx}"
         progression.append(
             {
                 "day": f"#{idx} ({label})",
@@ -129,9 +117,7 @@ async def analyze_field(
 
     if image is None:
         logger.error(f"Failed to decode image from file: {file.filename}")
-        raise HTTPException(
-            422, "Could not decode image. Ensure the file is a valid image."
-        )
+        raise HTTPException(422, "Could not decode image. Ensure the file is a valid image.")
 
     # Auto-resize oversized images instead of rejecting them
     try:
@@ -148,15 +134,11 @@ async def analyze_field(
     try:
         t0 = time.perf_counter()
         loop = asyncio.get_running_loop()
-        results = await loop.run_in_executor(
-            None, partial(svc.analyze_field, image)
-        )
+        results = await loop.run_in_executor(None, partial(svc.analyze_field, image))
         elapsed = time.perf_counter() - t0
 
         if "error" in results:
-            logger.warning(
-                f"[{request_id}] Analysis returned error: {results['error']}"
-            )
+            logger.warning(f"[{request_id}] Analysis returned error: {results['error']}")
             raise HTTPException(422, results["error"])
 
         logger.info(
@@ -171,9 +153,7 @@ async def analyze_field(
         infection_rate = results.get("infection_rate", 0)
         health_msg = _build_field_health_message(infection_rate)
 
-        results["farmer_friendly"] = translate_to_farmer_language(
-            results["disease_type"], results["confidence"]
-        )
+        results["farmer_friendly"] = translate_to_farmer_language(results["disease_type"], results["confidence"])
         results["farmer_friendly"]["field_health_message"] = health_msg
 
         normalized_plot = await _attach_real_plot_progression(db, plot_id, results)
@@ -189,30 +169,21 @@ async def analyze_field(
             spread_risk=results.get("spread_risk"),
             treatment=results["treatment"],
             full_results=json.dumps(
-                {
-                    k: v
-                    for k, v in results.items()
-                    if k
-                    not in ("disease_distribution", "severity_map", "regions")
-                }
+                {k: v for k, v in results.items() if k not in ("disease_distribution", "severity_map", "regions")}
             ),
         )
         db.add(scan)
         await db.commit()
 
         results["scan_id"] = scan.id
-        results["disclaimer"] = (
-            "AI suggestion only. Always consult a local expert for high-stakes decisions."  # noqa: E501
-        )
+        results["disclaimer"] = "AI suggestion only. Always consult a local expert for high-stakes decisions."  # noqa: E501
 
         return results
 
     except HTTPException:
         raise
     except Exception:
-        logger.exception(
-            f"[{request_id}] Unhandled error during field analysis"
-        )
+        logger.exception(f"[{request_id}] Unhandled error during field analysis")
         raise HTTPException(500, "Internal inference error.")
 
 
@@ -238,9 +209,7 @@ async def analyze_field_stream(
 
     if image is None:
         logger.error(f"Failed to decode image from file: {file.filename}")
-        raise HTTPException(
-            422, "Could not decode image. Ensure the file is a valid image."
-        )
+        raise HTTPException(422, "Could not decode image. Ensure the file is a valid image.")
 
     try:
         image = resize_if_needed(image)
@@ -249,9 +218,7 @@ async def analyze_field_stream(
 
     safe_name = sanitize_filename(file.filename)
     request_id = getattr(request.state, "request_id", "N/A")
-    logger.info(
-        f"[{request_id}] Streaming field analysis — shape: {image.shape}, file: '{safe_name}'"
-    )
+    logger.info(f"[{request_id}] Streaming field analysis — shape: {image.shape}, file: '{safe_name}'")
 
     queue: asyncio.Queue = asyncio.Queue()
     loop = asyncio.get_running_loop()
@@ -273,24 +240,18 @@ async def analyze_field_stream(
             elapsed = time.perf_counter() - t0
 
             if "error" in results:
-                logger.warning(
-                    f"[{request_id}] Stream analysis error: {results['error']}"
-                )
+                logger.warning(f"[{request_id}] Stream analysis error: {results['error']}")
                 await queue.put(("error", {"error": results["error"]}))
                 return
 
             infection_rate = results.get("infection_rate", 0)
             health_msg = _build_field_health_message(infection_rate)
 
-            results["farmer_friendly"] = translate_to_farmer_language(
-                results["disease_type"], results["confidence"]
-            )
+            results["farmer_friendly"] = translate_to_farmer_language(results["disease_type"], results["confidence"])
             results["farmer_friendly"]["field_health_message"] = health_msg
 
             try:
-                normalized_plot = await _attach_real_plot_progression(
-                    db, plot_id, results
-                )
+                normalized_plot = await _attach_real_plot_progression(db, plot_id, results)
                 scan = ScanResult(
                     id=str(uuid.uuid4()),
                     scan_type="field",
@@ -316,14 +277,10 @@ async def analyze_field_stream(
                 logger.warning(f"[{request_id}] DB logging skipped: {dberr}")
                 results["scan_id"] = str(uuid.uuid4())
 
-            results["disclaimer"] = (
-                "AI suggestion only. Always consult a local expert for high-stakes decisions."
-            )
+            results["disclaimer"] = "AI suggestion only. Always consult a local expert for high-stakes decisions."
             results["inference_time_s"] = round(elapsed, 2)
 
-            logger.info(
-                f"[{request_id}] Streaming field inference complete in {elapsed:.2f}s"
-            )
+            logger.info(f"[{request_id}] Streaming field inference complete in {elapsed:.2f}s")
             await queue.put(("complete", results))
         except Exception as e:
             logger.exception(f"[{request_id}] Error during streaming inference")
@@ -361,7 +318,9 @@ class FieldConsultRequest(BaseModel):
     average_severity: float = PydanticField(..., description="Average severity across field (0-100)")
     infection_rate: float = PydanticField(..., description="Infection rate percentage (0-100)")
     spread_risk: str = PydanticField("UNAVAILABLE", description="Spatial spread risk")
-    clusters: list[dict[str, Any]] | None = PydanticField(default_factory=list, description="List of detected spatial clusters")
+    clusters: list[dict[str, Any]] | None = PydanticField(
+        default_factory=list, description="List of detected spatial clusters"
+    )
     vegetation_coverage: float | None = PydanticField(None, description="Vegetation coverage percentage, if available")
     land_area: float | None = PydanticField(None, description="Land area in specified unit, if provided")
     area_unit: str | None = PydanticField(None, description="Unit of land area, if provided")
@@ -379,6 +338,7 @@ async def field_consult(
     Grounded strictly in DINOv2 adaptive grid spatial telemetry and ICAR-IRRI protocols.
     """
     from ...services.genai_service import genai_service
+
     res = await genai_service.consult_field_intelligence(
         question=payload.question,
         disease_type=payload.disease_type,

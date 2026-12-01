@@ -38,9 +38,7 @@ def resize_if_needed(image):
         raise ValueError("Image is None")
     h, w = image.shape[:2]
     if h < 16 or w < 16:
-        raise ValueError(
-            f"Image dimensions {w}×{h} are too small. Minimum 16×16 required."
-        )
+        raise ValueError(f"Image dimensions {w}×{h} are too small. Minimum 16×16 required.")
     if h > MAX_IMAGE_DIMENSION or w > MAX_IMAGE_DIMENSION:
         scale = MAX_IMAGE_DIMENSION / max(h, w)
         new_w = max(16, int(w * scale))

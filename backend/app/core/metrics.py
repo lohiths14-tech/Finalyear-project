@@ -82,12 +82,8 @@ class MetricsMiddleware(BaseHTTPMiddleware):
         endpoint = request.url.path
         status = str(response.status_code)
 
-        REQUEST_COUNT.labels(
-            method=request.method, endpoint=endpoint, status=status
-        ).inc()
-        REQUEST_LATENCY.labels(
-            method=request.method, endpoint=endpoint
-        ).observe(duration)
+        REQUEST_COUNT.labels(method=request.method, endpoint=endpoint, status=status).inc()
+        REQUEST_LATENCY.labels(method=request.method, endpoint=endpoint).observe(duration)
 
         return response
 
@@ -113,9 +109,7 @@ def register_metrics(app: FastAPI):
         )
 
 
-def record_inference(
-    scan_type: str, disease: str, duration: float, confidence: float
-):
+def record_inference(scan_type: str, disease: str, duration: float, confidence: float):
     INFERENCE_COUNT.labels(scan_type=scan_type, disease=disease).inc()
     INFERENCE_LATENCY.labels(scan_type=scan_type).observe(duration)
     MODEL_CONFIDENCE.labels(scan_type=scan_type).set(confidence)

@@ -21,14 +21,10 @@ class AgriPulseDataModule:
 
         # This initializes the unified dataset, runs the DataCleaner, and
         # prints reports
-        self.full_dataset = AgriPulseDataset(
-            data_dirs=self.data_dirs, is_train=True
-        )
+        self.full_dataset = AgriPulseDataset(data_dirs=self.data_dirs, is_train=True)
 
         # Override cleaner config based on TrainingConfig
-        self.full_dataset.cleaner.allow_pseudo_severity = (
-            self.config.allow_pseudo_severity
-        )
+        self.full_dataset.cleaner.allow_pseudo_severity = self.config.allow_pseudo_severity
 
         self.train_dataset = None
         self.val_dataset = None
@@ -60,9 +56,7 @@ class AgriPulseDataModule:
         )
 
         # Second split: Val vs Test
-        val_ratio = self.config.val_split / (
-            self.config.val_split + self.config.test_split
-        )
+        val_ratio = self.config.val_split / (self.config.val_split + self.config.test_split)
         val_idx, test_idx = train_test_split(
             val_test_idx,
             test_size=(1.0 - val_ratio),

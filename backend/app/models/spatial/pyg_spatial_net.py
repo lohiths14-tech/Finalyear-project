@@ -75,17 +75,13 @@ class PyGSpatialGraphNet(nn.Module):
                 If PyG: LongTensor of shape (2, E)
                 If Dense: Tensor of shape (N, N) adjacency matrix
         """
-        is_pyg_edge = (
-            edge_index_or_adj.dim() == 2 and edge_index_or_adj.shape[0] == 2
-        )
+        is_pyg_edge = edge_index_or_adj.dim() == 2 and edge_index_or_adj.shape[0] == 2
         if self.use_pyg and is_pyg_edge:
             h = self.gat_conv(x, edge_index_or_adj)
         else:
             if is_pyg_edge:
                 n = x.size(0)
-                adj = torch.zeros(
-                    (n, n), dtype=torch.float32, device=x.device
-                )
+                adj = torch.zeros((n, n), dtype=torch.float32, device=x.device)
                 adj[edge_index_or_adj[0], edge_index_or_adj[1]] = 1.0
             else:
                 adj = edge_index_or_adj

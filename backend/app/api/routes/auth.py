@@ -25,9 +25,7 @@ async def register(user_in: UserIn, db=Depends(get_db)):
     """
     Register a new user. Returns 409 if username already taken.
     """
-    existing = await db.execute(
-        select(User).where(User.username == user_in.username)
-    )
+    existing = await db.execute(select(User).where(User.username == user_in.username))
     if existing.scalars().first():
         raise HTTPException(status_code=409, detail="Username already taken.")
 
@@ -45,9 +43,7 @@ async def login(user_in: UserIn, db=Depends(get_db)):
     """
     Authenticate with username + password, return a JWT Bearer token.
     """
-    result = await db.execute(
-        select(User).where(User.username == user_in.username)
-    )
+    result = await db.execute(select(User).where(User.username == user_in.username))
     user = result.scalars().first()
 
     if not user or not verify_password(user_in.password, user.hashed_password):

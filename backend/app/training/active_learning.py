@@ -36,9 +36,7 @@ class SampleCandidate:
     pseudo_confidence: float = 0.0
     selected: bool = False
     labeled: bool = False
-    timestamp: str = field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     @property
     def uncertainty_score(self) -> float:
@@ -55,9 +53,7 @@ class LabeledSample:
     severity: float
     source: str  # "human" | "pseudo"
     image_id: str
-    timestamp: str = field(
-        default_factory=lambda: datetime.now(UTC).isoformat()
-    )
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 # ── Uncertainty-based sample selection ───────────────────────────────
@@ -76,9 +72,7 @@ class SampleSelector:
       - diversity: k-Means cluster + pick centroid-proximate samples
     """  # noqa: E501
 
-    def __init__(
-        self, strategy: str = "entropy", diversity_weight: float = 0.3
-    ):
+    def __init__(self, strategy: str = "entropy", diversity_weight: float = 0.3):
         self.strategy = strategy
         self.diversity_weight = diversity_weight
 
@@ -97,11 +91,7 @@ class SampleSelector:
         probs = softmax(scaled)
         entropy = float(-np.sum(probs * np.log(probs + 1e-8)))
         sorted_probs = np.sort(probs)[::-1]
-        margin = (
-            float(sorted_probs[0] - sorted_probs[1])
-            if len(sorted_probs) > 1
-            else 0.0
-        )
+        margin = float(sorted_probs[0] - sorted_probs[1]) if len(sorted_probs) > 1 else 0.0
         max_prob = float(sorted_probs[0])
         return entropy, margin, max_prob
 
@@ -118,9 +108,7 @@ class SampleSelector:
             return []
 
         if self.strategy == "random_baseline":
-            selected = np.random.choice(
-                len(candidates), min(budget, len(candidates)), replace=False
-            )
+            selected = np.random.choice(len(candidates), min(budget, len(candidates)), replace=False)
             for i in selected:
                 candidates[i].selected = True
             return [candidates[i] for i in selected]
@@ -137,7 +125,7 @@ class SampleSelector:
         sort_keys = {
             "entropy": lambda c: -c.entropy,
             "margin": lambda c: c.margin,
-            "least_confident": lambda c: -c.uncertainty_score
+            "least_confident": lambda c: -c.uncertainty_score,
         }
         key_fn = sort_keys.get(self.strategy, lambda c: -c.uncertainty_score)
         sorted_c = sorted(candidates, key=key_fn)
@@ -181,9 +169,7 @@ class SampleSelector:
         selected: list[SampleCandidate] = []
         for k in range(n_clusters):
             cluster_mask = assignments == k
-            cluster_candidates = [
-                c for i, c in enumerate(candidates) if cluster_mask[i]
-            ]
+            cluster_candidates = [c for i, c in enumerate(candidates) if cluster_mask[i]]
             if not cluster_candidates:
                 continue
             best = min(cluster_candidates, key=lambda c: -c.uncertainty_score)
@@ -245,10 +231,7 @@ class PseudoLabeler:
                 continue
 
             # Use existing pseudo_label if already set
-            if (
-                c.pseudo_label is not None
-                and c.pseudo_confidence >= self.confidence_threshold
-            ):
+            if c.pseudo_label is not None and c.pseudo_confidence >= self.confidence_threshold:
                 c.source = "pseudo"
                 accepted.append(c)
                 continue
@@ -264,16 +247,9 @@ class PseudoLabeler:
         """
         from collections import Counter
 
-        labels = [
-            c.pseudo_label for c in candidates if c.pseudo_label is not None
-        ]
+        labels = [c.pseudo_label for c in candidates if c.pseudo_label is not None]
         counts = Counter(labels)
-        return [
-            c
-            for c in candidates
-            if c.pseudo_label is None
-            or counts.get(c.pseudo_label, 0) >= self.min_support
-        ]
+        return [c for c in candidates if c.pseudo_label is None or counts.get(c.pseudo_label, 0) >= self.min_support]
 
 
 # ── Active learning loop ─────────────────────────────────
@@ -312,12 +288,8 @@ class ActiveLearningLoop:
     ):
         self.model_fn = model_fn
         self.get_dataloader_fn = get_dataloader_fn
-        self.selector = SampleSelector(
-            strategy=strategy, diversity_weight=diversity_weight
-        )
-        self.pseudo_labeler = PseudoLabeler(
-            confidence_threshold=confidence_threshold
-        )
+        self.selector = SampleSelector(strategy=strategy, diversity_weight=diversity_weight)
+        self.pseudo_labeler = PseudoLabeler(confidence_threshold=confidence_threshold)
         self.temperature = temperature
         self.retrain_budget = retrain_budget
 
@@ -336,9 +308,7 @@ class ActiveLearningLoop:
         feature_vector: np.ndarray | None = None,
     ):
         """Record an inference result as a candidate for active learning."""
-        entropy, margin, max_prob = self.selector.compute_uncertainty(
-            logits, temperature=self.temperature
-        )
+        entropy, margin, max_prob = self.selector.compute_uncertainty(logits, temperature=self.temperature)
         candidate = SampleCandidate(
             ngvc=ngvc,
             image_id=image_id,
@@ -354,9 +324,7 @@ class ActiveLearningLoop:
     def select_samples(self, budget: int) -> list[SampleCandidate]:
         """Select `budget` most uncertain samples for labeling."""
         with self._lock:
-            available = [
-                c for c in self._candidates if not c.selected and not c.labeled
-            ]
+            available = [c for c in self._candidates if not c.selected and not c.labeled]
         selected = self.selector.select(available, budget)
         return selected
 
@@ -366,9 +334,7 @@ class ActiveLearningLoop:
         Format: [{"ngvc": ..., "image_id": ..., "tile_id": ..., "id": ...}]
         """
         with self._lock:
-            pending = [
-                c for c in self._candidates if c.selected and not c.labeled
-            ]
+            pending = [c for c in self._candidates if c.selected and not c.labeled]
         return [
             {
                 "id": f"{c.image_id}_tile_{c.tile_id}",
@@ -429,19 +395,9 @@ class ActiveLearningLoop:
             total = len(self._candidates)
             selected = sum(1 for c in self._candidates if c.selected)
             labeled = sum(1 for c in self._candidates if c.labeled)
-            pseudo = sum(
-                1
-                for c in self._candidates
-                if c.pseudo_label is not None and c.source == "pseudo"
-            )
-            human = sum(
-                1 for c in self._candidates if c.labeled and not c.pseudo_label
-            )
-            avg_entropy = (
-                np.mean([c.entropy for c in self._candidates])
-                if total > 0
-                else 0.0
-            )
+            pseudo = sum(1 for c in self._candidates if c.pseudo_label is not None and c.source == "pseudo")
+            human = sum(1 for c in self._candidates if c.labeled and not c.pseudo_label)
+            avg_entropy = np.mean([c.entropy for c in self._candidates]) if total > 0 else 0.0
         return {
             "total_candidates": total,
             "selected_for_labeling": selected,
@@ -457,9 +413,7 @@ class ActiveLearningLoop:
 # ── Labeling task (Celery integration) ───────────────────────────
 
 
-def create_labeling_task(
-    samples: list[dict], priority: str = "normal"
-) -> dict:
+def create_labeling_task(samples: list[dict], priority: str = "normal") -> dict:
     """
     Create a labeling task payload for human review.
 
@@ -487,9 +441,7 @@ def parse_labeling_feedback(payload: dict) -> list[LabeledSample]:
     for item in payload.get("labels", []):
         samples.append(
             LabeledSample(
-                ngvc=np.zeros(
-                    128, dtype=np.float32
-                ),  # NGVC not included in feedback payload
+                ngvc=np.zeros(128, dtype=np.float32),  # NGVC not included in feedback payload
                 label=int(item["label"]),
                 severity=float(item.get("severity", 0.0)),
                 source="human",

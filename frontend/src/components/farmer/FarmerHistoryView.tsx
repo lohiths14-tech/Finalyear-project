@@ -77,7 +77,7 @@ export const FarmerHistoryView: React.FC<FarmerHistoryViewProps> = ({
               onClick={async () => {
                 try {
                   const detail = await getScanDetail(item.id);
-                  const scanResult = detail as unknown as FieldResult | LeafResult;
+                  const scanResult = detail.full_results;
                   if (item.scan_type === 'field' && isFieldResult(scanResult)) {
                     setResult(scanResult);
                     setView('result');

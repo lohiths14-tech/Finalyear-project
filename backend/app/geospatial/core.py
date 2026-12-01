@@ -157,9 +157,7 @@ class FieldGeometry:
         return cls(boundary=corners, name=name)
 
     @classmethod
-    def from_csv(
-        cls, rows: list[dict], lat_col: str = "lat", lon_col: str = "lon"
-    ) -> FieldGeometry:
+    def from_csv(cls, rows: list[dict], lat_col: str = "lat", lon_col: str = "lon") -> FieldGeometry:
         """Create field from CSV rows containing lat/lon columns."""
         coords = [
             GPSCoordinate(
@@ -176,9 +174,7 @@ class FieldGeometry:
 # ── Haversine / geodesic utilities ─────────────────────────────────────
 
 
-def haversine_distance(
-    lat1: float, lon1: float, lat2: float, lon2: float
-) -> float:
+def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """
     Haversine distance in meters between two WGS84 points.
     Accurate to ~0.5% for distances up to a few thousand km.
@@ -188,27 +184,19 @@ def haversine_distance(
     dphi = math.radians(lat2 - lat1)
     dlambda = math.radians(lon2 - lon1)
 
-    a = math.sin(dphi / 2) ** 2 + (
-        math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
-    )
+    a = math.sin(dphi / 2) ** 2 + (math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2)
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return R * c
 
 
 def meters_per_degree_lat(lat: float) -> float:
     """Meters per degree of latitude at a given latitude."""
-    return (
-        111132.92
-        - 559.82 * math.cos(2 * math.radians(lat))
-        + 1.175 * math.cos(4 * math.radians(lat))
-    )
+    return 111132.92 - 559.82 * math.cos(2 * math.radians(lat)) + 1.175 * math.cos(4 * math.radians(lat))
 
 
 def meters_per_degree_lon(lat: float) -> float:
     """Meters per degree of longitude at a given latitude."""
-    return 111412.84 * math.cos(math.radians(lat)) - 93.5 * math.cos(
-        3 * math.radians(lat)
-    )
+    return 111412.84 * math.cos(math.radians(lat)) - 93.5 * math.cos(3 * math.radians(lat))
 
 
 def polygon_area(projected: list[tuple[float, float]]) -> float:
@@ -361,9 +349,7 @@ class NDVICloudProvider:
                     ndvi_grid[r, c] = ndvi_point.ndvi
                     confidences[r, c] = ndvi_point.confidence
                 else:
-                    raise Exception(
-                        "Satellite NDVI data unavailable. Real API required."
-                    )
+                    raise Exception("Satellite NDVI data unavailable. Real API required.")
 
         metadata = {
             "rows": rows,
@@ -422,21 +408,11 @@ class GeospatialContext:
         return {
             "available": self.is_available,
             "data_source": self.data_source,
-            "field_center": self.field_center.to_dict()
-            if self.field_center
-            else None,
-            "area_hectares": round(self.field_geometry.area_hectares, 2)
-            if self.field_geometry
-            else None,
-            "area_acres": round(self.field_geometry.area_acres, 2)
-            if self.field_geometry
-            else None,
-            "ndvi_source": self.ndvi_metadata.get("source")
-            if self.ndvi_metadata
-            else None,
-            "ndvi_coverage": self.ndvi_metadata.get("coverage")
-            if self.ndvi_metadata
-            else None,
+            "field_center": self.field_center.to_dict() if self.field_center else None,
+            "area_hectares": round(self.field_geometry.area_hectares, 2) if self.field_geometry else None,
+            "area_acres": round(self.field_geometry.area_acres, 2) if self.field_geometry else None,
+            "ndvi_source": self.ndvi_metadata.get("source") if self.ndvi_metadata else None,
+            "ndvi_coverage": self.ndvi_metadata.get("coverage") if self.ndvi_metadata else None,
             "health_zones": self.ndvi_health_zones,
             "elevation_m": self.elevation_m,
             "soil_type": self.soil_type,
@@ -540,22 +516,14 @@ class GeospatialContextBuilder:
         }
         total = ndvi_grid.size
         zones["total_px"] = total
-        zones["very_healthy_pct"] = round(
-            float((ndvi_grid > 0.7).sum()) / total * 100, 1
-        )
+        zones["very_healthy_pct"] = round(float((ndvi_grid > 0.7).sum()) / total * 100, 1)
         zones["healthy_pct"] = round(
-            float(((ndvi_grid > 0.5) & (ndvi_grid <= 0.7)).sum())
-            / total
-            * 100,
+            float(((ndvi_grid > 0.5) & (ndvi_grid <= 0.7)).sum()) / total * 100,
             1,
         )
         zones["stressed_pct"] = round(
-            float(((ndvi_grid > 0.2) & (ndvi_grid <= 0.5)).sum())
-            / total
-            * 100,
+            float(((ndvi_grid > 0.2) & (ndvi_grid <= 0.5)).sum()) / total * 100,
             1,
         )
-        zones["bare_pct"] = round(
-            float((ndvi_grid <= 0.2).sum()) / total * 100, 1
-        )
+        zones["bare_pct"] = round(float((ndvi_grid <= 0.2).sum()) / total * 100, 1)
         return zones

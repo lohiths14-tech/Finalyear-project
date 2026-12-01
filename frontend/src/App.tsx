@@ -257,8 +257,8 @@ function App() {
         const latest = Array.isArray(resp.data) ? resp.data[0] : undefined;
         if (!latest?.id || cancelled) return;
         const detail = await getScanDetail(latest.id);
-        if (!cancelled && detail) {
-          setLastScan(detail as unknown as FieldResult);
+        if (!cancelled && detail?.full_results) {
+          setLastScan(detail.full_results as unknown as FieldResult);
         }
       } catch {
         // Offline or empty history — keep awaiting scan state cleanly.

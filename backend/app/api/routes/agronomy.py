@@ -21,7 +21,9 @@ class DosageRequest(BaseModel):
     land_area: float = Field(1.0, gt=0.0, description="Size of the land plot")
     area_unit: str = Field("acre", description="Unit of land (acre, hectare, guntha, bigha, cent)")
     sprayer_tank_capacity_l: float = Field(16.0, gt=0.0, description="Capacity of knapsack sprayer in liters")
-    growth_stage: str = Field("Tillering", description="Crop growth stage (Seedling, Tillering, Panicle Initiation, Flowering, Maturity)")
+    growth_stage: str = Field(
+        "Tillering", description="Crop growth stage (Seedling, Tillering, Panicle Initiation, Flowering, Maturity)"
+    )
     lat: float | None = Field(None, description="Field latitude for live Open-Meteo weather spray verification")
     lon: float | None = Field(None, description="Field longitude for live Open-Meteo weather spray verification")
 
@@ -54,9 +56,7 @@ async def get_dosage(req: DosageRequest):
         if req.lat is not None and req.lon is not None:
             from ...services.external_apis import external_api_service
 
-            weather_data = await external_api_service.get_weather(
-                req.lat, req.lon
-            )
+            weather_data = await external_api_service.get_weather(req.lat, req.lon)
 
         dosage_info = calculate_agronomic_dosage(
             disease_type=req.disease_type,
@@ -69,9 +69,7 @@ async def get_dosage(req: DosageRequest):
         )
         return dosage_info
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Failed to calculate dosage: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to calculate dosage: {str(e)}")
 
 
 @router.get("/ai-status")
@@ -80,6 +78,7 @@ async def get_ai_status():
     Get active Agronomic Advisory Engine status and intelligence capabilities.
     """
     from ...services.genai_service import genai_service
+
     return genai_service.get_provider_status()
 
 
@@ -90,6 +89,7 @@ async def consult(req: ConsultRequest):
     """
     try:
         from ...services.genai_service import genai_service
+
         res = await genai_service.chat_with_agronomist(
             question=req.question,
             disease_type=req.disease_type,

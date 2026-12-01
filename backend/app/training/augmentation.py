@@ -59,9 +59,7 @@ class AugmentationConfig:
 class Augmenter:
     """Base augmenter interface."""
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         raise NotImplementedError
 
 
@@ -82,9 +80,7 @@ class FieldConditionAugmenter(Augmenter):
     def __init__(self, intensity: float = 1.0):
         self.intensity = intensity
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         img = image.astype(np.float32)
@@ -95,9 +91,7 @@ class FieldConditionAugmenter(Augmenter):
             scale = rng.uniform(0.6, 0.9)
             new_h, new_w = int(h * scale), int(w * scale)
             if new_h > 50 and new_w > 50:
-                small = cv2.resize(
-                    img, (new_w, new_h), interpolation=cv2.INTER_BILINEAR
-                )
+                small = cv2.resize(img, (new_w, new_h), interpolation=cv2.INTER_BILINEAR)
                 img = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
 
         # 2. Uneven illumination (canopy shade)
@@ -108,9 +102,7 @@ class FieldConditionAugmenter(Augmenter):
         # 3. Color cast (soil reflection)
         if rng.random() < 0.3 * self.intensity:
             cast_strength = rng.uniform(0.05, 0.15) * self.intensity
-            img[:, :, 0] = np.clip(
-                img[:, :, 0] * (1.0 + cast_strength), 0, 255
-            )  # Blue cast
+            img[:, :, 0] = np.clip(img[:, :, 0] * (1.0 + cast_strength), 0, 255)  # Blue cast
 
         # 4. Shadow overlay
         if rng.random() < 0.25 * self.intensity:
@@ -156,15 +148,11 @@ class MotionBlurAugmenter(Augmenter):
     Motion blur simulating drone flight velocity and direction changes.
     """
 
-    def __init__(
-        self, kernel_range: tuple[int, int] = (5, 15), prob: float = 0.5
-    ):
+    def __init__(self, kernel_range: tuple[int, int] = (5, 15), prob: float = 0.5):
         self.kernel_range = kernel_range
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -197,15 +185,11 @@ class DefocusBlurAugmenter(Augmenter):
     Defocus blur simulating depth-of-field limits in close-range drone captures.
     """  # noqa: E501
 
-    def __init__(
-        self, radius_range: tuple[int, int] = (3, 12), prob: float = 0.4
-    ):
+    def __init__(self, radius_range: tuple[int, int] = (3, 12), prob: float = 0.4):
         self.radius_range = radius_range
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -224,15 +208,11 @@ class LensAberrationAugmenter(Augmenter):
     Chromatic aberration (RGB channel offset) simulating cheap lens optics.
     """
 
-    def __init__(
-        self, offset_range: tuple[int, int] = (2, 6), prob: float = 0.3
-    ):
+    def __init__(self, offset_range: tuple[int, int] = (2, 6), prob: float = 0.3):
         self.offset_range = offset_range
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -246,18 +226,12 @@ class LensAberrationAugmenter(Augmenter):
         for c in range(3):
             src = img_f[:, :, c]
             if c == 0:
-                shifted = np.pad(src, ((offset, 0), (0, 0)), mode="edge")[
-                    offset:, :
-                ]
+                shifted = np.pad(src, ((offset, 0), (0, 0)), mode="edge")[offset:, :]
             elif c == 2:
-                shifted = np.pad(src, ((0, offset), (0, 0)), mode="edge")[
-                    :-offset, :
-                ]
+                shifted = np.pad(src, ((0, offset), (0, 0)), mode="edge")[:-offset, :]
             else:
                 shifted = src
-            result[:, :, c] = (
-                shifted[:, :w] if shifted.shape[1] > w else shifted
-            )
+            result[:, :, c] = shifted[:, :w] if shifted.shape[1] > w else shifted
 
         return np.clip(result, 0, 255).astype(np.uint8)
 
@@ -275,9 +249,7 @@ class LeafOcclusionAugmenter(Augmenter):
         self.prob = prob
         self.max_occlusions = max_occlusions
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -296,9 +268,7 @@ class LeafOcclusionAugmenter(Augmenter):
             alpha = rng.uniform(0.3, 0.6)
 
             overlay = img.copy()
-            cv2.ellipse(
-                overlay, (cx, cy), (rx, ry), angle, 0, 360, (10, 10, 10), -1
-            )
+            cv2.ellipse(overlay, (cx, cy), (rx, ry), angle, 0, 360, (10, 10, 10), -1)
             img = cv2.addWeighted(img, 1 - alpha, overlay, alpha, 0)
 
         return img
@@ -313,9 +283,7 @@ class SoilPatchAugmenter(Augmenter):
         self.prob = prob
         self.max_patches = max_patches
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -360,9 +328,7 @@ class SunGlareAugmenter(Augmenter):
     def __init__(self, prob: float = 0.25):
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -399,9 +365,7 @@ class UnevenIlluminationAugmenter(Augmenter):
         self.prob = prob
         self.strength = strength
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -438,9 +402,7 @@ class PerspectiveAugmenter(Augmenter):
         self.max_degrees = max_degrees
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -479,9 +441,7 @@ class PerspectiveAugmenter(Augmenter):
             ]
         )
         M = cv2.getPerspectiveTransform(src_pts, dst_pts)
-        return cv2.warpPerspective(
-            image, M, (w, h), borderMode=cv2.BORDER_REPLICATE
-        )
+        return cv2.warpPerspective(image, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
 
 class GeometricAugmenter(Augmenter):
@@ -499,9 +459,7 @@ class GeometricAugmenter(Augmenter):
         self.scale_range = scale_range
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
@@ -512,9 +470,7 @@ class GeometricAugmenter(Augmenter):
         angle = rng.uniform(-self.max_rotation, self.max_rotation)
         scale = rng.uniform(*self.scale_range)
         M = cv2.getRotationMatrix2D(center, angle, scale)
-        return cv2.warpAffine(
-            image, M, (w, h), borderMode=cv2.BORDER_REPLICATE
-        )
+        return cv2.warpAffine(image, M, (w, h), borderMode=cv2.BORDER_REPLICATE)
 
 
 # ── Color augmentation ─────────────────────────────────────────
@@ -529,18 +485,14 @@ class ColorShiftAugmenter(Augmenter):
         self.strength = strength
         self.prob = prob
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
         if rng.random() > self.prob:
             return image
 
         img_f = image.astype(np.float32)
-        hsv = cv2.cvtColor(img_f.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(
-            np.float32
-        )
+        hsv = cv2.cvtColor(img_f.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
 
         # Hue shift: disease discoloration
         hue_shift = rng.uniform(-20, 20)
@@ -554,9 +506,7 @@ class ColorShiftAugmenter(Augmenter):
         val_shift = rng.uniform(-self.strength * 40, self.strength * 40)
         hsv[:, :, 2] = np.clip(hsv[:, :, 2] + val_shift, 0, 255)
 
-        shifted = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(
-            np.float32
-        )
+        shifted = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
         return np.clip(shifted, 0, 255).astype(np.uint8)
 
 
@@ -578,9 +528,7 @@ class AlbumentationsWrapper(Augmenter):
             [
                 A.MotionBlur(p=0.2),
                 A.GaussianBlur(blur_limit=(3, 7), p=0.2),
-                A.RandomSunFlare(
-                    flare_roi=(0, 0, 1, 0.5), src_radius=100, p=0.1
-                ),
+                A.RandomSunFlare(flare_roi=(0, 0, 1, 0.5), src_radius=100, p=0.1),
                 A.ISONoise(p=0.2),
                 A.RandomFog(p=0.1),
                 A.RandomRain(p=0.05),
@@ -603,9 +551,7 @@ class AlbumentationsWrapper(Augmenter):
             ]
         )
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if self.transform is None:
             return image
         return self.transform(image=image)["image"]
@@ -642,9 +588,7 @@ class CompositeAugmenter:
             ),  # Albumentations has its own internal probabilities
         ]
 
-    def __call__(
-        self, image: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, image: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
 
@@ -677,9 +621,7 @@ class NGVCNoiseAugmenter:
         self.peak_shift_prob = peak_shift_prob
         self.smoothing_prob = smoothing_prob
 
-    def __call__(
-        self, ngvc: np.ndarray, rng: np.random.Generator | None = None
-    ) -> np.ndarray:
+    def __call__(self, ngvc: np.ndarray, rng: np.random.Generator | None = None) -> np.ndarray:
         if rng is None:
             rng = np.random.default_rng()
 

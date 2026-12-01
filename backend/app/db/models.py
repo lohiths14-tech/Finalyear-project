@@ -4,10 +4,8 @@ ORM model — persists every scan result to SQLite.
 
 from datetime import UTC, datetime
 import uuid
-from typing import Optional
 
-from sqlalchemy import Column, DateTime, Float, Index, String, Text, Boolean
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Boolean, Column, DateTime, Float, Index, String, Text
 
 from .database import Base
 
@@ -26,7 +24,9 @@ class ScanResult(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     user_id = Column(String, nullable=True, index=True)  # User association for multi-user support
     scan_type = Column(String, nullable=False, index=True)  # 'field' | 'leaf' - indexed for filtering
-    plot_id = Column(String, nullable=True, index=True)  # optional user-supplied plot/field ID for multi-day progression
+    plot_id = Column(
+        String, nullable=True, index=True
+    )  # optional user-supplied plot/field ID for multi-day progression
     filename = Column(String, nullable=False)
     disease_type = Column(String, nullable=False, index=True)  # indexed for disease-specific queries
     severity = Column(Float, nullable=False)

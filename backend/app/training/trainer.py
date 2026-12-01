@@ -38,9 +38,7 @@ class Trainer:
 
         # Only pass trainable parameters to the optimizer (respects DINOv2
         # freezing)
-        trainable_params = filter(
-            lambda p: p.requires_grad, self.model.parameters()
-        )
+        trainable_params = filter(lambda p: p.requires_grad, self.model.parameters())
         self.optimizer = optim.AdamW(
             trainable_params,
             lr=self.config.learning_rate,
@@ -55,14 +53,10 @@ class Trainer:
         self.scaler = torch.cuda.amp.GradScaler(enabled=self.config.use_amp)
 
         # Scheduler
-        self.scheduler = optim.lr_scheduler.CosineAnnealingWarmRestarts(
-            self.optimizer, T_0=10, T_mult=2, eta_min=1e-6
-        )
+        self.scheduler = optim.lr_scheduler.CosineAnnealingWarmRestarts(self.optimizer, T_0=10, T_mult=2, eta_min=1e-6)
 
         # TensorBoard & Tracking
-        self.tb_dir = (
-            f"{self.config.tensorboard_dir}/{self.config.experiment_name}"
-        )
+        self.tb_dir = f"{self.config.tensorboard_dir}/{self.config.experiment_name}"
         self.writer = SummaryWriter(log_dir=self.tb_dir)
 
         # Early Stopping
@@ -72,9 +66,7 @@ class Trainer:
     def train(self, resume: bool = False):
         start_epoch = 1
         if resume:
-            start_epoch = self.checkpoint.load(
-                self.model, self.optimizer, self.scheduler, "latest_model.pth"
-            )
+            start_epoch = self.checkpoint.load(self.model, self.optimizer, self.scheduler, "latest_model.pth")
 
         logger.info(
             f"Starting training from epoch {start_epoch} to {self.config.num_epochs}..."  # noqa: E501
@@ -107,12 +99,8 @@ class Trainer:
                     # Check if input is a 1D/2D feature vector instead of 4D
                     # image
                     is_cached = images.dim() == 2
-                    logits, pred_severity = self.model(
-                        images, is_cached=is_cached
-                    )
-                    loss_dict = self.criterion(
-                        logits, pred_severity, target_classes, target_severity
-                    )
+                    logits, pred_severity = self.model(images, is_cached=is_cached)
+                    loss_dict = self.criterion(logits, pred_severity, target_classes, target_severity)
 
                 self.scaler.scale(loss_dict["total"]).backward()
                 self.scaler.step(self.optimizer)
@@ -140,15 +128,9 @@ class Trainer:
             # Log to TensorBoard
             self.writer.add_scalar("Loss/Train", train_metrics["loss"], epoch)
             self.writer.add_scalar("Loss/Val", val_metrics["loss"], epoch)
-            self.writer.add_scalar(
-                "Metric/Macro-F1", val_metrics["macro_f1"], epoch
-            )
-            self.writer.add_scalar(
-                "Metric/Accuracy", val_metrics["accuracy"], epoch
-            )
-            self.writer.add_scalar(
-                "LearningRate", self.optimizer.param_groups[0]["lr"], epoch
-            )
+            self.writer.add_scalar("Metric/Macro-F1", val_metrics["macro_f1"], epoch)
+            self.writer.add_scalar("Metric/Accuracy", val_metrics["accuracy"], epoch)
+            self.writer.add_scalar("LearningRate", self.optimizer.param_groups[0]["lr"], epoch)
 
             # Save latest checkpoint
             self.checkpoint.save(
@@ -184,13 +166,7 @@ class Trainer:
 
     def _save_metadata(self, elapsed_time: float):
         try:
-            git_hash = (
-                subprocess.check_output(
-                    ["git", "rev-parse", "--short", "HEAD"]
-                )
-                .decode("ascii")
-                .strip()
-            )
+            git_hash = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"]).decode("ascii").strip()
         except Exception:
             git_hash = "unknown"
 

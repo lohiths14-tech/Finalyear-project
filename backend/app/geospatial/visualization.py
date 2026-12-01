@@ -40,18 +40,10 @@ class HealthZone:
 
 
 NDVI_HEALTH_LEGEND = {
-    "very_healthy": HealthZone(
-        "Very Healthy", (0.7, 1.0), (0, 180, 0), 0, 0.0, "none"
-    ),
-    "healthy": HealthZone(
-        "Healthy", (0.5, 0.7), (100, 230, 0), 0, 0.0, "none"
-    ),
-    "stressed": HealthZone(
-        "Stressed", (0.2, 0.5), (0, 100, 255), 0, 0.0, "medium"
-    ),
-    "bare": HealthZone(
-        "Bare/Soil", (-1.0, 0.2), (139, 90, 43), 0, 0.0, "high"
-    ),
+    "very_healthy": HealthZone("Very Healthy", (0.7, 1.0), (0, 180, 0), 0, 0.0, "none"),
+    "healthy": HealthZone("Healthy", (0.5, 0.7), (100, 230, 0), 0, 0.0, "none"),
+    "stressed": HealthZone("Stressed", (0.2, 0.5), (0, 100, 255), 0, 0.0, "medium"),
+    "bare": HealthZone("Bare/Soil", (-1.0, 0.2), (139, 90, 43), 0, 0.0, "high"),
 }
 
 
@@ -121,14 +113,10 @@ class NDVIVisualizer:
         h_grid, w_grid = ndvi_grid.shape[:2]
 
         # Resize grid to target canvas size
-        ndvi_resized = cv2.resize(
-            ndvi_grid, (width, height), interpolation=cv2.INTER_LINEAR
-        )
+        ndvi_resized = cv2.resize(ndvi_grid, (width, height), interpolation=cv2.INTER_LINEAR)
 
         # Map [-1, 1] to [0, 255] for colormap
-        ndvi_u8 = (
-            ((ndvi_resized + 1.0) / 2.0 * 255).clip(0, 255).astype(np.uint8)
-        )
+        ndvi_u8 = ((ndvi_resized + 1.0) / 2.0 * 255).clip(0, 255).astype(np.uint8)
 
         # Apply colormap
         colored = cv2.applyColorMap(ndvi_u8, colormap)
@@ -147,9 +135,7 @@ class NDVIVisualizer:
 
         legend = canvas.copy()
         for v in range(256):
-            color = cv2.applyColorMap(
-                np.array([[[v]]], dtype=np.uint8), cv2.COLORMAP_JET
-            )[0, 0]
+            color = cv2.applyColorMap(np.array([[[v]]], dtype=np.uint8), cv2.COLORMAP_JET)[0, 0]
             y = int(v / 256 * h)
             cv2.line(
                 legend,
@@ -189,11 +175,7 @@ class NDVIVisualizer:
         results: dict[str, float] = {}
         for name, zone in NDVI_HEALTH_LEGEND.items():
             lo, hi = zone.ndvi_range
-            count = float(
-                ((ndvi_grid > lo) & (ndvi_grid <= hi)).sum()
-                if lo > -1
-                else (ndvi_grid <= hi).sum()
-            )
+            count = float(((ndvi_grid > lo) & (ndvi_grid <= hi)).sum() if lo > -1 else (ndvi_grid <= hi).sum())
             pct = round(count / total * 100, 1)
             results[f"{name}_pct"] = pct
             results[f"{name}_px"] = int(count)
@@ -237,9 +219,7 @@ class FieldMapRenderer:
         elif ndvi_overlay is not None:
             canvas = cv2.resize(ndvi_overlay, (width, height))
         else:
-            canvas = np.full(
-                (height, width, 3), (240, 240, 240), dtype=np.uint8
-            )
+            canvas = np.full((height, width, 3), (240, 240, 240), dtype=np.uint8)
 
         # Parse GeoJSON boundary and draw field outline
         coords = field_geojson.get("geometry", {}).get("coordinates", [[]])[0]
@@ -249,28 +229,20 @@ class FieldMapRenderer:
             pts = np.array(points, dtype=np.int32)
 
             # Draw field boundary
-            cv2.polylines(
-                canvas, [pts], isClosed=True, color=(0, 200, 0), thickness=2
-            )
-            cv2.fillPoly(
-                canvas, [pts], color=(0, 200, 0), lineType=cv2.LINE_AA
-            )
+            cv2.polylines(canvas, [pts], isClosed=True, color=(0, 200, 0), thickness=2)
+            cv2.fillPoly(canvas, [pts], color=(0, 200, 0), lineType=cv2.LINE_AA)
             alpha = 0.25
             overlay = canvas.copy()
             cv2.fillPoly(overlay, [pts], color=(0, 200, 0))
             canvas = cv2.addWeighted(canvas, 1 - alpha, overlay, alpha, 0)
 
             # Draw boundary
-            cv2.polylines(
-                canvas, [pts], isClosed=True, color=(0, 130, 0), thickness=2
-            )
+            cv2.polylines(canvas, [pts], isClosed=True, color=(0, 130, 0), thickness=2)
 
         # Draw stress zones
         if stress_zones:
             for zone in stress_zones:
-                zone_pts = FieldMapRenderer._coords_to_points(
-                    zone.get("coords", []), width, height
-                )
+                zone_pts = FieldMapRenderer._coords_to_points(zone.get("coords", []), width, height)
                 if len(zone_pts) >= 3:
                     zpts = np.array(zone_pts, dtype=np.int32)
                     severity = zone.get("severity", "low")
@@ -280,25 +252,15 @@ class FieldMapRenderer:
                         "high": (0, 0, 255),
                     }.get(severity, (0, 180, 255))
                     cv2.fillPoly(canvas, [zpts], color=color)
-                    cv2.polylines(
-                        canvas, [zpts], isClosed=True, color=color, thickness=1
-                    )
+                    cv2.polylines(canvas, [zpts], isClosed=True, color=color, thickness=1)
 
         # Draw disease hotspots
         if disease_hotspots:
             for hs in disease_hotspots:
-                px, py = FieldMapRenderer._gps_to_pixel(
-                    hs.lat, hs.lon, coords, width, height
-                )
+                px, py = FieldMapRenderer._gps_to_pixel(hs.lat, hs.lon, coords, width, height)
                 severity = hs.severity
                 radius = int(5 + severity * 15)
-                color = (
-                    (0, 0, 255)
-                    if severity > 0.6
-                    else (0, 165, 255)
-                    if severity > 0.3
-                    else (0, 255, 255)
-                )
+                color = (0, 0, 255) if severity > 0.6 else (0, 165, 255) if severity > 0.3 else (0, 255, 255)
                 cv2.circle(canvas, (px, py), radius, color, -1)
                 cv2.circle(canvas, (px, py), radius, (255, 255, 255), 2)
 
@@ -320,9 +282,7 @@ class FieldMapRenderer:
         return canvas
 
     @staticmethod
-    def _coords_to_points(
-        coords: list, width: int, height: int
-    ) -> list[tuple[int, int]]:
+    def _coords_to_points(coords: list, width: int, height: int) -> list[tuple[int, int]]:
         """Convert [lon, lat] GeoJSON coordinates to pixel points."""
         if not coords:
             return []
@@ -334,23 +294,13 @@ class FieldMapRenderer:
 
         points = []
         for c in coords:
-            x = int(
-                (c[0] - min_lon) / (max_lon - min_lon + 1e-8) * (width - 20)
-                + 10
-            )
-            y = int(
-                (c[1] - min_lat) / (max_lat - min_lat + 1e-8) * (height - 20)
-                + 10
-            )
-            points.append(
-                (max(0, min(width - 1, x)), max(0, min(height - 1, y)))
-            )
+            x = int((c[0] - min_lon) / (max_lon - min_lon + 1e-8) * (width - 20) + 10)
+            y = int((c[1] - min_lat) / (max_lat - min_lat + 1e-8) * (height - 20) + 10)
+            points.append((max(0, min(width - 1, x)), max(0, min(height - 1, y))))
         return points
 
     @staticmethod
-    def _gps_to_pixel(
-        lat: float, lon: float, boundary_coords: list, width: int, height: int
-    ) -> tuple[int, int]:
+    def _gps_to_pixel(lat: float, lon: float, boundary_coords: list, width: int, height: int) -> tuple[int, int]:
         """Project a GPS point to pixel coordinates within field boundary."""
         if not boundary_coords:
             return width // 2, height // 2
@@ -358,12 +308,8 @@ class FieldMapRenderer:
         lons = [c[0] for c in boundary_coords]
         min_lat, max_lat = min(lats), max(lats)
         min_lon, max_lon = min(lons), max(lons)
-        x = int(
-            (lon - min_lon) / (max_lon - min_lon + 1e-8) * (width - 20) + 10
-        )
-        y = int(
-            (lat - min_lat) / (max_lat - min_lat + 1e-8) * (height - 20) + 10
-        )
+        x = int((lon - min_lon) / (max_lon - min_lon + 1e-8) * (width - 20) + 10)
+        y = int((lat - min_lat) / (max_lat - min_lat + 1e-8) * (height - 20) + 10)
         return max(0, min(width - 1, x)), max(0, min(height - 1, y))
 
 
@@ -390,12 +336,8 @@ class DiseaseHotspotLayer:
         if not coords:
             coords = [[0, 0]]
 
-        for i, hs in enumerate(
-            sorted(hotspots, key=lambda h: -h.severity)[:20]
-        ):
-            px, py = FieldMapRenderer._gps_to_pixel(
-                hs.lat, hs.lon, coords, width, height
-            )
+        for i, hs in enumerate(sorted(hotspots, key=lambda h: -h.severity)[:20]):
+            px, py = FieldMapRenderer._gps_to_pixel(hs.lat, hs.lon, coords, width, height)
 
             # Size based on area
             radius = int(np.sqrt(hs.area_sqm / np.pi) / 5) + 5
@@ -486,13 +428,7 @@ class TemporalTracker:
         # Compute trend slope
         x = np.arange(len(ndvi_history))
         slope = float(np.polyfit(x, ndvi_history, 1)[0]) if len(x) > 1 else 0.0
-        trend_direction = (
-            "improving"
-            if slope > 0.001
-            else "declining"
-            if slope < -0.001
-            else "stable"
-        )
+        trend_direction = "improving" if slope > 0.001 else "declining" if slope < -0.001 else "stable"
 
         # Forecast future NDVI values
         last_ndvi = ndvi_history[-1]
@@ -506,20 +442,12 @@ class TemporalTracker:
         actual = [round(v, 3) for v in ndvi_history]
 
         return {
-            "actual": [
-                {"date": dates[i], "ndvi": actual[i]}
-                for i in range(len(actual))
-            ],
-            "forecast": [
-                {"date": f"+{d}d", "ndvi": forecast[d - 1]}
-                for d in range(1, predicted_days + 1)
-            ],
+            "actual": [{"date": dates[i], "ndvi": actual[i]} for i in range(len(actual))],
+            "forecast": [{"date": f"+{d}d", "ndvi": forecast[d - 1]} for d in range(1, predicted_days + 1)],
             "trend": trend_direction,
             "slope": round(slope, 5),
             "current_ndvi": round(last_ndvi, 3),
-            "ndvi_delta": round(last_ndvi - ndvi_history[0], 3)
-            if ndvi_history
-            else 0.0,
+            "ndvi_delta": round(last_ndvi - ndvi_history[0], 3) if ndvi_history else 0.0,
         }
 
     @staticmethod
@@ -532,30 +460,19 @@ class TemporalTracker:
             return {}
 
         x = np.arange(len(severity_history))
-        slope = (
-            float(np.polyfit(x, severity_history, 1)[0]) if len(x) > 1 else 0.0
-        )
+        slope = float(np.polyfit(x, severity_history, 1)[0]) if len(x) > 1 else 0.0
 
-        trend = (
-            "spreading"
-            if slope > 0.5
-            else "shrinking"
-            if slope < -0.5
-            else "stable"
-        )
+        trend = "spreading" if slope > 0.5 else "shrinking" if slope < -0.5 else "stable"
 
         return {
             "data": [
-                {"date": dates[i], "severity": round(severity_history[i], 2)}
-                for i in range(len(severity_history))
+                {"date": dates[i], "severity": round(severity_history[i], 2)} for i in range(len(severity_history))
             ],
             "trend": trend,
             "slope": round(slope, 3),
             "current_severity": round(severity_history[-1], 2),
             "peak_severity": round(max(severity_history), 2),
-            "peak_date": dates[severity_history.index(max(severity_history))]
-            if severity_history
-            else None,
+            "peak_date": dates[severity_history.index(max(severity_history))] if severity_history else None,
         }
 
 
@@ -592,15 +509,9 @@ class SatelliteOverlayComposer:
 
         # NDVI overlay
         if ndvi_grid is not None:
-            ndvi_colored = NDVIVisualizer.render_ndvi_grid(
-                ndvi_grid, width, height
-            )
-            result.ndvi_overlay_base64 = NDVIVisualizer.encode_to_base64(
-                ndvi_colored
-            )
-            result.health_summary = NDVIVisualizer.compute_health_summary(
-                ndvi_grid
-            )
+            ndvi_colored = NDVIVisualizer.render_ndvi_grid(ndvi_grid, width, height)
+            result.ndvi_overlay_base64 = NDVIVisualizer.encode_to_base64(ndvi_colored)
+            result.health_summary = NDVIVisualizer.compute_health_summary(ndvi_grid)
 
         # Field map
         if field_geojson:
@@ -612,9 +523,7 @@ class SatelliteOverlayComposer:
                 width=width,
                 height=height,
             )
-            result.field_map_base64 = NDVIVisualizer.encode_to_base64(
-                field_map
-            )
+            result.field_map_base64 = NDVIVisualizer.encode_to_base64(field_map)
 
         # Hotspot overlay
         if disease_hotspots and field_geojson:
@@ -624,9 +533,7 @@ class SatelliteOverlayComposer:
                 width,
                 height,
             )
-            result.hotspot_map_base64 = NDVIVisualizer.encode_to_base64(
-                hotspot_overlay
-            )
+            result.hotspot_map_base64 = NDVIVisualizer.encode_to_base64(hotspot_overlay)
 
         # Legend
         result.legend = {

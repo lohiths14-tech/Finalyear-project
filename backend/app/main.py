@@ -18,6 +18,7 @@ from sqlalchemy import text as sa_text
 
 try:
     import torch
+
     _TORCH_AVAILABLE = True
 except ImportError:
     _TORCH_AVAILABLE = False
@@ -39,6 +40,7 @@ from .services.inference_service import InferenceService
 # Try to import OpenTelemetry for distributed tracing
 try:
     from .core.otel import setup_otel
+
     OTEL_AVAILABLE = True
 except ImportError:
     OTEL_AVAILABLE = False
@@ -84,9 +86,7 @@ async def lifespan(app: FastAPI):
             loop = asyncio.get_running_loop()
             svc = await loop.run_in_executor(
                 None,
-                partial(
-                    InferenceService, model_paths=model_paths if model_paths else None
-                ),
+                partial(InferenceService, model_paths=model_paths if model_paths else None),
             )
             app.state.inference_service = svc
         except Exception as e:
@@ -169,12 +169,8 @@ async def security_headers(request: Request, call_next):
         "script-src 'self' 'unsafe-inline'; "
         "connect-src 'self' http://localhost:* ws://localhost:* https://*.vercel.app https://*.onrender.com"
     )
-    response.headers["Permissions-Policy"] = (
-        "camera=(), microphone=(), geolocation=(), payment=()"
-    )
-    response.headers["Strict-Transport-Security"] = (
-        "max-age=31536000; includeSubDomains"
-    )
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 
@@ -185,10 +181,7 @@ async def security_headers(request: Request, call_next):
 async def limit_upload_size(request: Request, call_next):
     if request.method == "POST":
         content_length = request.headers.get("content-length")
-        if (
-            content_length
-            and int(content_length) > settings.MAX_FILE_SIZE_BYTES
-        ):
+        if content_length and int(content_length) > settings.MAX_FILE_SIZE_BYTES:
             return JSONResponse(
                 status_code=413,
                 content={
@@ -303,6 +296,7 @@ async def readiness_probe():
     try:
         from pathlib import Path
         import sqlite3
+
         candidate_paths = [
             Path("backend/data/agrivision.db"),
             Path("data/agrivision.db"),
@@ -333,16 +327,10 @@ async def readiness_probe():
 @app.get(f"{PREFIX}/metrics")
 async def prometheus_metrics():
     """Prometheus-compatible plain text metrics endpoint."""
-    from fastapi.responses import PlainTextResponse
 
     svc = getattr(app.state, "inference_service", None)
     loaded_models_count = (
-        len(
-            set(getattr(svc, "loaded_models", set()))
-            | set(getattr(svc, "ort_sessions", {}).keys())
-        )
-        if svc
-        else 0
+        len(set(getattr(svc, "loaded_models", set())) | set(getattr(svc, "ort_sessions", {}).keys())) if svc else 0
     )
 
     lines = [
@@ -394,13 +382,9 @@ async def health_check(request: Request):
         "platform": "AgriPulse 2.0 Enterprise Agricultural Intelligence",
         "device": device_name,
         "models_loaded": svc is not None,
-        "weights_loaded": (
-            len(loaded_keys) > 0 or len(loaded_weights_map) > 0
-        ),
+        "weights_loaded": (len(loaded_keys) > 0 or len(loaded_weights_map) > 0),
         "active_models": loaded_keys,
-        "available_weights": sorted(
-            set(loaded_weights_map.keys()) | onnx_keys
-        ),
+        "available_weights": sorted(set(loaded_weights_map.keys()) | onnx_keys),
         "database": "connected" if db_ok else "error",
         "telemetry": memory_stats,
     }

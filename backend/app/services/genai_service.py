@@ -69,7 +69,7 @@ class GenAIAgronomyService:
                 "Clinical Crop Pathology Audit Report Generation",
                 "Multilingual Agronomic Consultation",
                 "FRAC Resistance Code & PHI Compliance Guard",
-            ]
+            ],
         }
 
     def _build_rag_context(self, disease_type: str, severity: float, farm_context: dict[str, Any] | None = None) -> str:
@@ -102,7 +102,9 @@ class GenAIAgronomyService:
         if farm_context:
             context_lines.append("\n=== FARM TELEMETRY ===")
             if "land_area" in farm_context:
-                context_lines.append(f"Land Area: {farm_context.get('land_area')} {farm_context.get('area_unit', 'acre')}")
+                context_lines.append(
+                    f"Land Area: {farm_context.get('land_area')} {farm_context.get('area_unit', 'acre')}"
+                )
             if "growth_stage" in farm_context:
                 context_lines.append(f"Crop Growth Stage: {farm_context.get('growth_stage')}")
             if "weather" in farm_context:
@@ -172,6 +174,7 @@ class GenAIAgronomyService:
 
         # 3. Fallback: High-Performance Internal ICAR RAG Engine
         from ..core.agronomy_engine import consult_agronomist
+
         fallback_answer = consult_agronomist(disease_type, severity, question)
 
         return {
@@ -232,10 +235,12 @@ class GenAIAgronomyService:
 
         clusters_desc = ""
         if clusters:
-            clusters_desc = "\n".join([
-                f"- Cluster #{c.get('id', i+1)}: {c.get('disease', disease_key)}, Coverage: {c.get('coverage_pct', 0):.1f}% of field"
-                for i, c in enumerate(clusters)
-            ])
+            clusters_desc = "\n".join(
+                [
+                    f"- Cluster #{c.get('id', i + 1)}: {c.get('disease', disease_key)}, Coverage: {c.get('coverage_pct', 0):.1f}% of field"
+                    for i, c in enumerate(clusters)
+                ]
+            )
         else:
             clusters_desc = "No isolated clusters; diffuse or clean field distribution."
 
@@ -326,6 +331,7 @@ class GenAIAgronomyService:
 
         # Fallback: Deterministic field advisory
         from ..core.agronomy_engine import calculate_agronomic_dosage
+
         eff_area = land_area if land_area is not None else 1.0
         eff_unit = area_unit if area_unit is not None else "acre"
         dosage = calculate_agronomic_dosage(
@@ -372,15 +378,14 @@ class GenAIAgronomyService:
             "timestamp": datetime.now(UTC).isoformat(),
         }
 
-    async def _call_gemini_api(self, system_prompt: str, question: str, history: list[dict[str, str]] | None) -> str | None:
+    async def _call_gemini_api(
+        self, system_prompt: str, question: str, history: list[dict[str, str]] | None
+    ) -> str | None:
         """Calls Google Gemini REST API."""
         url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={self.gemini_api_key}"
 
         contents = []
-        contents.append({
-            "role": "user",
-            "parts": [{"text": system_prompt + "\n\nUser Question: " + question}]
-        })
+        contents.append({"role": "user", "parts": [{"text": system_prompt + "\n\nUser Question: " + question}]})
 
         payload = {
             "contents": contents,
@@ -388,14 +393,11 @@ class GenAIAgronomyService:
                 "temperature": 0.3,
                 "maxOutputTokens": 1024,
                 "topP": 0.8,
-            }
+            },
         }
 
         req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST"
+            url, data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST"
         )
 
         with urllib.request.urlopen(req, timeout=12) as response:
@@ -408,7 +410,9 @@ class GenAIAgronomyService:
                         return parts[0].get("text")
         return None
 
-    async def _call_openai_api(self, system_prompt: str, question: str, history: list[dict[str, str]] | None) -> str | None:
+    async def _call_openai_api(
+        self, system_prompt: str, question: str, history: list[dict[str, str]] | None
+    ) -> str | None:
         """Calls OpenAI REST API."""
         url = "https://api.openai.com/v1/chat/completions"
         messages = [{"role": "system", "content": system_prompt}]
@@ -431,7 +435,7 @@ class GenAIAgronomyService:
                 "Content-Type": "application/json",
                 "Authorization": f"Bearer {self.openai_api_key}",
             },
-            method="POST"
+            method="POST",
         )
 
         with urllib.request.urlopen(req, timeout=12) as response:
@@ -469,7 +473,11 @@ class GenAIAgronomyService:
 
         report_id = f"AGRIPULSE-AUDIT-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
         is_healthy = "healthy" in disease_type.lower()
-        urgency = "LOW" if is_healthy or severity < 20 else ("MODERATE" if severity < 45 else "HIGH (IMMEDIATE ACTION REQUIRED)")
+        urgency = (
+            "LOW"
+            if is_healthy or severity < 20
+            else ("MODERATE" if severity < 45 else "HIGH (IMMEDIATE ACTION REQUIRED)")
+        )
 
         executive_summary = (
             f"Crop diagnostic evaluation completed on {datetime.now().strftime('%d %B %Y')}. "
@@ -479,15 +487,37 @@ class GenAIAgronomyService:
             f"Urgency Level: **{urgency}**."
         )
 
-        recovery_timeline = [
-            {"day": "Day 1-2", "action": "Implement primary spray treatment in early morning (6:00-9:00 AM) with calibrated knapsack sprayer."},
-            {"day": "Day 4", "action": "Inspect canopy margins for lesion drying and check for phytotoxicity or runoff."},
-            {"day": "Day 7", "action": "Perform follow-up field scan with AgriPulse 2.0 to verify severity reduction trend."},
-            {"day": "Day 14", "action": "Apply secondary bio-protective spray if humid overcast weather persists, respecting FRAC code rotation."},
-        ] if not is_healthy else [
-            {"day": "Day 1-7", "action": "Maintain optimal standing water (2-3 cm) and balanced nitrogen-potash split."},
-            {"day": "Day 14", "action": "Routine surveillance scan to catch early leaf blast or brown spot lesions."},
-        ]
+        recovery_timeline = (
+            [
+                {
+                    "day": "Day 1-2",
+                    "action": "Implement primary spray treatment in early morning (6:00-9:00 AM) with calibrated knapsack sprayer.",
+                },
+                {
+                    "day": "Day 4",
+                    "action": "Inspect canopy margins for lesion drying and check for phytotoxicity or runoff.",
+                },
+                {
+                    "day": "Day 7",
+                    "action": "Perform follow-up field scan with AgriPulse 2.0 to verify severity reduction trend.",
+                },
+                {
+                    "day": "Day 14",
+                    "action": "Apply secondary bio-protective spray if humid overcast weather persists, respecting FRAC code rotation.",
+                },
+            ]
+            if not is_healthy
+            else [
+                {
+                    "day": "Day 1-7",
+                    "action": "Maintain optimal standing water (2-3 cm) and balanced nitrogen-potash split.",
+                },
+                {
+                    "day": "Day 14",
+                    "action": "Routine surveillance scan to catch early leaf blast or brown spot lesions.",
+                },
+            ]
+        )
 
         return {
             "report_id": report_id,
@@ -521,7 +551,7 @@ class GenAIAgronomyService:
                 "safety_ppe": dosage["safety_ppe_checklist"],
             },
             "recovery_timeline": recovery_timeline,
-            "legal_disclaimer": "This audit report is generated by AgriPulse 2.0 based on neural vision analytics and ICAR Package of Practices. For high-value regulatory decisions, verify with your local Krishi Vigyan Kendra (KVK) officer."
+            "legal_disclaimer": "This audit report is generated by AgriPulse 2.0 based on neural vision analytics and ICAR Package of Practices. For high-value regulatory decisions, verify with your local Krishi Vigyan Kendra (KVK) officer.",
         }
 
 

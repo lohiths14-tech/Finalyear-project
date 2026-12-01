@@ -14,11 +14,11 @@ AREA_CONVERSIONS_TO_ACRES = {
     "hectare": 2.47105,
     "hectares": 2.47105,
     "ha": 2.47105,
-    "guntha": 0.025,       # 1 acre = 40 gunthas
+    "guntha": 0.025,  # 1 acre = 40 gunthas
     "gunthas": 0.025,
-    "bigha": 0.625,        # 1 bigha = ~0.625 acres (standard northern/central)
+    "bigha": 0.625,  # 1 bigha = ~0.625 acres (standard northern/central)
     "bighas": 0.625,
-    "cent": 0.01,          # 1 acre = 100 cents (South India)
+    "cent": 0.01,  # 1 acre = 100 cents (South India)
     "cents": 0.01,
     "sq_meter": 0.000247105,
     "sq_ft": 0.0000229568,
@@ -30,7 +30,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         "optimal_conditions": "High relative humidity (>90%), leaf wetness duration >12h, temperatures 20-28°C, excess nitrogen (>120 kg N/ha).",
         "primary_chemical": {
             "name": "Tricyclazole 75% WP",
-            "dose_per_liter": 0.6,          # grams per liter
+            "dose_per_liter": 0.6,  # grams per liter
             "unit": "g",
             "frac_code": "FRAC 16.1 (Melanin Biosynthesis Inhibitor)",
             "phi_days": 30,
@@ -39,7 +39,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         },
         "secondary_chemical": {
             "name": "Kasugamycin 3% SL",
-            "dose_per_liter": 2.5,          # ml per liter
+            "dose_per_liter": 2.5,  # ml per liter
             "unit": "ml",
             "frac_code": "FRAC 24 (Hexose Aminoglycoside)",
             "phi_days": 21,
@@ -70,7 +70,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         "optimal_conditions": "Nutrient-deficient soils (low K, low Si, low micronutrients), moisture stress, cloudy days with 25-30°C.",
         "primary_chemical": {
             "name": "Mancozeb 75% WP",
-            "dose_per_liter": 2.0,          # grams per liter
+            "dose_per_liter": 2.0,  # grams per liter
             "unit": "g",
             "frac_code": "FRAC M03 (Multi-site Dithiocarbamate)",
             "phi_days": 14,
@@ -79,7 +79,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         },
         "secondary_chemical": {
             "name": "Propiconazole 25% EC",
-            "dose_per_liter": 1.0,          # ml per liter
+            "dose_per_liter": 1.0,  # ml per liter
             "unit": "ml",
             "frac_code": "FRAC 3 (DMI Triazole)",
             "phi_days": 21,
@@ -109,7 +109,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         "optimal_conditions": "Heavy rainfall, high humidity, cyclonic winds creating leaf wounds, high temperature 25-34°C.",
         "primary_chemical": {
             "name": "Copper Oxychloride 50% WP + Streptocycline",
-            "dose_per_liter": 2.5,          # g/L (COC) + 0.1 g/L (Streptocycline)
+            "dose_per_liter": 2.5,  # g/L (COC) + 0.1 g/L (Streptocycline)
             "unit": "g",
             "frac_code": "FRAC M01 (Inorganic Copper) + FRAC 25 (Glucopyranosyl Antibiotic)",
             "phi_days": 10,
@@ -147,7 +147,7 @@ AGRONOMIC_KNOWLEDGE: dict[str, dict[str, Any]] = {
         "optimal_conditions": "High rainfall, dense planting canopy with low airflow, prolonged morning dew.",
         "primary_chemical": {
             "name": "Carbendazim 50% WP",
-            "dose_per_liter": 1.0,          # g/L
+            "dose_per_liter": 1.0,  # g/L
             "unit": "g",
             "frac_code": "FRAC 1 (MBC - Methyl Benzimidazole Carbamate)",
             "phi_days": 21,
@@ -544,7 +544,10 @@ def consult_agronomist(disease_type: str, severity: float, question: str) -> str
     sev_str = f"Estimated severity is currently **{severity:.1f}%**"
 
     # Match query intent
-    if any(w in q_lower for w in ["chemical", "spray", "fungicide", "medicine", "drug", "dose", "dosage", "active ingredient"]):
+    if any(
+        w in q_lower
+        for w in ["chemical", "spray", "fungicide", "medicine", "drug", "dose", "dosage", "active ingredient"]
+    ):
         return (
             f"### 🧪 Targeted Chemical Management for {disease_key}\n\n"
             f"{sev_str}.\n\n"
@@ -567,7 +570,9 @@ def consult_agronomist(disease_type: str, severity: float, question: str) -> str
             f"{info['cultural_practices']}\n\n"
             f"*Note: Biological controls work best as preventatives or when severity is under 15%. For outbreaks above 30%, integrate with targeted fungicides.*"
         )
-    elif any(w in q_lower for w in ["prevent", "spread", "culture", "water", "irrigation", "fertilizer", "nitrogen", "urea"]):
+    elif any(
+        w in q_lower for w in ["prevent", "spread", "culture", "water", "irrigation", "fertilizer", "nitrogen", "urea"]
+    ):
         return (
             f"### 🌾 Cultural Practices & Spread Prevention for {disease_key}\n\n"
             f"{sev_str}.\n\n"

@@ -13,14 +13,10 @@ from app.training.model_wrapper import AgriPulseTrainingWrapper  # noqa: E402
 from app.training.trainer import Trainer  # noqa: E402
 
 # Ensure backend root is in path
-sys.path.append(
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
-)
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 
@@ -33,9 +29,7 @@ def set_seeds(seed: int):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="AgriPulse 2.0 Training Pipeline"
-    )
+    parser = argparse.ArgumentParser(description="AgriPulse 2.0 Training Pipeline")
     parser.add_argument(
         "--resume",
         action="store_true",
@@ -97,12 +91,8 @@ def main():
 
         train_dataset = CachedFeatureDataset("data_cache/train_features.pt")
         val_dataset = CachedFeatureDataset("data_cache/val_features.pt")
-        train_loader = DataLoader(
-            train_dataset, batch_size=config.batch_size, shuffle=True
-        )
-        val_loader = DataLoader(
-            val_dataset, batch_size=config.batch_size, shuffle=False
-        )
+        train_loader = DataLoader(train_dataset, batch_size=config.batch_size, shuffle=True)
+        val_loader = DataLoader(val_dataset, batch_size=config.batch_size, shuffle=False)
     else:
         logger.info("Setting up raw datasets...")
         datamodule = AgriPulseDataModule(data_dirs=data_dirs, config=config)
@@ -114,9 +104,7 @@ def main():
     logger.info("Instantiating Model...")
     from app.training.dataset import DISEASE_CLASSES
 
-    model = AgriPulseTrainingWrapper(
-        feature_dim=64, num_classes=len(DISEASE_CLASSES), mode=args.mode
-    )
+    model = AgriPulseTrainingWrapper(feature_dim=64, num_classes=len(DISEASE_CLASSES), mode=args.mode)
     model = model.to(device)
 
     # 4. FREEZE DINOv2 BACKBONE (Crucial instruction)
@@ -125,12 +113,8 @@ def main():
         param.requires_grad = False
 
     # Verify freezing
-    frozen_params = sum(
-        p.numel() for p in model.parameters() if not p.requires_grad
-    )
-    trainable_params = sum(
-        p.numel() for p in model.parameters() if p.requires_grad
-    )
+    frozen_params = sum(p.numel() for p in model.parameters() if not p.requires_grad)
+    trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
     logger.info(f"Frozen parameters: {frozen_params:,}")
     logger.info(f"Trainable parameters: {trainable_params:,}")
 

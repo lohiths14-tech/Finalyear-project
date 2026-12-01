@@ -55,10 +55,10 @@ if isinstance(sys.modules.get("torch"), MagicMock):
 
 # ── Standard fixtures ─────────────────────────────────────────────────────────
 
+from httpx import ASGITransport, AsyncClient
 import numpy as np
 import pytest
 import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -111,7 +111,8 @@ def green_image_bytes() -> bytes:
     img = np.zeros((128, 128, 3), dtype=np.uint8)
     img[:, :, 1] = 150  # green channel
     # Encode as JPEG using only numpy (no cv2 needed in CI)
-    import struct, zlib
+    import struct
+    import zlib
 
     def _png_bytes(arr: np.ndarray) -> bytes:
         h, w = arr.shape[:2]

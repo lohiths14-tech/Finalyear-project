@@ -1,8 +1,8 @@
 from pathlib import Path
 import secrets
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 import torch
 
 
@@ -40,15 +40,19 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_BYTES: int = 20 * 1024 * 1024
 
     # ML device override: auto-detect CUDA > MPS > CPU
-    DEVICE: str = "cuda" if torch.cuda.is_available() else ("mps" if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() else "cpu")
+    DEVICE: str = (
+        "cuda"
+        if torch.cuda.is_available()
+        else ("mps" if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() else "cpu")
+    )
 
     # Security — MUST be set via SECRET_KEY env variable in production.
     # If not set, a random 64-char hex token is generated at startup (safe for
     # development only; restarts will invalidate sessions).
     SECRET_KEY: str = ""
     ENV: str = "development"
-    
-    @model_validator(mode='after')
+
+    @model_validator(mode="after")
     def validate_secret_key(self):
         """Ensure SECRET_KEY is set in production."""
         if self.ENV == "production" and not self.SECRET_KEY:
@@ -74,7 +78,7 @@ class Settings(BaseSettings):
             "contrast_min": 0.3,
             "resolution_min": 0.5,
             "shadow_max": 0.5,
-            "vegetation_min": 0.15
+            "vegetation_min": 0.15,
         }
     }
 

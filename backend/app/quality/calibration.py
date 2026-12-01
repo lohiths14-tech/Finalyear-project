@@ -62,9 +62,7 @@ class TemperatureScaler:
     def __init__(self, temperature: float = 1.0):
         self.temperature = max(0.05, temperature)
 
-    def calibrate(
-        self, logits: np.ndarray, temperature: float | None = None
-    ) -> np.ndarray:
+    def calibrate(self, logits: np.ndarray, temperature: float | None = None) -> np.ndarray:
         T = temperature if temperature is not None else self.temperature
         scaled = logits / T
         # Numerically stable softmax
@@ -141,9 +139,7 @@ class IsotonicCalibrator:
                 bin_accs.append(0.5)
                 bin_confs.append((lo + hi) / 2)
             else:
-                accuracy = (
-                    labels[in_bin] == raw_probs[in_bin].argmax(axis=1)
-                ).mean()
+                accuracy = (labels[in_bin] == raw_probs[in_bin].argmax(axis=1)).mean()
                 bin_accs.append(float(accuracy))
                 bin_confs.append(max_probs[in_bin].mean())
 
@@ -171,14 +167,10 @@ class IsotonicCalibrator:
                 continue
 
             # Find best partition
-            best_val = sum(isotonic[start: end + 1]) / (end - start + 1)
+            best_val = sum(isotonic[start : end + 1]) / (end - start + 1)
             for mid in range(start, end + 1):
-                left = sum(
-                    isotonic[start: mid + 1] * weights[start: mid + 1]
-                ) / max(1, sum(weights[start: mid + 1]))
-                right = sum(
-                    isotonic[mid: end + 1] * weights[mid: end + 1]
-                ) / max(1, sum(weights[mid: end + 1]))
+                left = sum(isotonic[start : mid + 1] * weights[start : mid + 1]) / max(1, sum(weights[start : mid + 1]))
+                right = sum(isotonic[mid : end + 1] * weights[mid : end + 1]) / max(1, sum(weights[mid : end + 1]))
                 if abs(left - right) < abs(best_val - left):
                     best_val = left
 
@@ -186,10 +178,7 @@ class IsotonicCalibrator:
             for i in range(start, end):
                 if isotonic[i] > isotonic[i + 1]:
                     # Merge violated adjacent blocks
-                    avg = (
-                        isotonic[i] * weights[i]
-                        + isotonic[i + 1] * weights[i + 1]
-                    ) / (weights[i] + weights[i + 1])
+                    avg = (isotonic[i] * weights[i] + isotonic[i + 1] * weights[i + 1]) / (weights[i] + weights[i + 1])
                     isotonic[i] = isotonic[i + 1] = avg
                     weights[i] = weights[i + 1] = weights[i] + weights[i + 1]
                     stack.append((start, end))
@@ -252,12 +241,8 @@ class ConfidenceCalibrator:
         n = len(labels)
         if n < self.min_samples:
             # Too few samples — just temperature scaling
-            self.fitted_temperature = TemperatureScaler.fit_temperature(
-                logits, labels
-            )
-            self.temp_scaler = TemperatureScaler(
-                temperature=self.fitted_temperature
-            )
+            self.fitted_temperature = TemperatureScaler.fit_temperature(logits, labels)
+            self.temp_scaler = TemperatureScaler(temperature=self.fitted_temperature)
             self.isotonic_fitted = False
             return self
 
@@ -268,12 +253,8 @@ class ConfidenceCalibrator:
         temp_idx, isot_idx = idx[:split], idx[split:]
 
         # 1. Fit temperature on first split
-        self.fitted_temperature = TemperatureScaler.fit_temperature(
-            logits[temp_idx], labels[temp_idx]
-        )
-        self.temp_scaler = TemperatureScaler(
-            temperature=self.fitted_temperature
-        )
+        self.fitted_temperature = TemperatureScaler.fit_temperature(logits[temp_idx], labels[temp_idx])
+        self.temp_scaler = TemperatureScaler(temperature=self.fitted_temperature)
 
         # 2. Fit isotonic on second split (if available)
         if use_isotonic and len(isot_idx) >= 20:
@@ -348,12 +329,8 @@ class ConfidenceCalibrator:
         alt_labels = np.random.randint(0, num_classes, size=num_samples)
         synthetic_labels = np.where(flip_mask, alt_labels, synthetic_labels)
 
-        self.fitted_temperature = TemperatureScaler.fit_temperature(
-            logits_arr, synthetic_labels
-        )
-        self.temp_scaler = TemperatureScaler(
-            temperature=self.fitted_temperature
-        )
+        self.fitted_temperature = TemperatureScaler.fit_temperature(logits_arr, synthetic_labels)
+        self.temp_scaler = TemperatureScaler(temperature=self.fitted_temperature)
         self.isotonic_fitted = False
         self._self_calibrated = True
         return self
@@ -377,8 +354,7 @@ class ConfidenceCalibrator:
         return CalibrationResult(
             calibrated_probs=calibrated_probs,
             temperature=temperature,
-            is_calibrated=self.isotonic_fitted
-            or self.fitted_temperature != 1.0,
+            is_calibrated=self.isotonic_fitted or self.fitted_temperature != 1.0,
             confidence=confidence,
             method=method,
         )
@@ -454,9 +430,7 @@ class CalibrationEvaluator:
     ) -> float:
         """Maximum Calibration Error. Worst per-bin calibration error."""
         ece, bins = CalibrationEvaluator.compute_ece(probs, labels, num_bins)
-        return float(
-            max(abs(b.accuracy - b.confidence) for b in bins if b.count > 0)
-        )
+        return float(max(abs(b.accuracy - b.confidence) for b in bins if b.count > 0))
 
     @staticmethod
     def full_evaluation(
@@ -465,9 +439,7 @@ class CalibrationEvaluator:
         num_bins: int = 15,
     ) -> dict:
         """Comprehensive calibration metrics."""
-        ece, ece_bins = CalibrationEvaluator.compute_ece(
-            probs, labels, num_bins
-        )
+        ece, ece_bins = CalibrationEvaluator.compute_ece(probs, labels, num_bins)
         nll = CalibrationEvaluator.compute_nll(probs, labels)
         mce = CalibrationEvaluator.compute_mce(probs, labels, num_bins)
 
@@ -521,9 +493,7 @@ class OODDetector:
         self.class_means = None
         self.cov_inv = None
 
-    def fit_mahalanobis(
-        self, features: np.ndarray, labels: np.ndarray, num_classes: int
-    ):
+    def fit_mahalanobis(self, features: np.ndarray, labels: np.ndarray, num_classes: int):
         """Fit empirical class means and covariance matrix for Mahalanobis OOD."""  # noqa: E501
         self.class_means = []
         for c in range(num_classes):
@@ -544,9 +514,7 @@ class OODDetector:
         # Add slight regularization for stability
         self.cov_inv = np.linalg.pinv(cov + np.eye(cov.shape[0]) * 1e-6)
 
-    def score(
-        self, logits: np.ndarray, features: np.ndarray | None = None
-    ) -> float:
+    def score(self, logits: np.ndarray, features: np.ndarray | None = None) -> float:
         """Compute OOD score — higher = more OOD-like."""
         if self.method == "msp":
             probs = self._softmax(logits)
@@ -591,9 +559,7 @@ class OODDetector:
             distances.append(dist)
         return float(np.min(distances)) if distances else 0.0
 
-    def is_ood(
-        self, logits: np.ndarray, features: np.ndarray | None = None
-    ) -> tuple[bool, float, str]:
+    def is_ood(self, logits: np.ndarray, features: np.ndarray | None = None) -> tuple[bool, float, str]:
         """Returns (is_ood, ood_score, reason)."""
         score = self.score(logits, features)
         probs = self._softmax(logits)
@@ -685,9 +651,7 @@ class PredictionStabilizer:
 
         # Per-class variance across scans
         if return_variance and len(self._logit_buffer) >= 3:
-            all_probs = np.stack(
-                [OODDetector._softmax(logit) for logit in self._logit_buffer]
-            )
+            all_probs = np.stack([OODDetector._softmax(logit) for logit in self._logit_buffer])
             variance = float(np.mean(np.var(all_probs, axis=0)))
         else:
             variance = None
@@ -763,12 +727,7 @@ class ReliabilityScorer:
                 reasons.append("unstable")
 
         # Weighted combination
-        score = (
-            0.25 * qual_factor
-            + 0.35 * calib_factor
-            + 0.20 * ood_factor
-            + 0.20 * stab_factor
-        )
+        score = 0.25 * qual_factor + 0.35 * calib_factor + 0.20 * ood_factor + 0.20 * stab_factor
 
         if qual_factor < self.quality_threshold:
             reasons.append("poor_quality")

@@ -52,22 +52,16 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(
-    data: dict, expires_delta: timedelta | None = None
-) -> str:
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     to_encode = data.copy()
-    expire = datetime.now(UTC) + (
-        expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    )
+    expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update(exp=expire)
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_token(token: str) -> TokenData:
     try:
-        payload = jwt.decode(
-            token, settings.SECRET_KEY, algorithms=[ALGORITHM]
-        )
+        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[ALGORITHM])
         return TokenData(**payload)
     except JWTError:
         raise HTTPException(
@@ -86,9 +80,7 @@ async def get_current_user(
     """
     if credentials is None:
         # No token provided — only allow if auth is disabled
-        has_api_keys = bool(settings.API_KEY) or (
-            hasattr(settings, "API_KEYS") and bool(settings.API_KEYS)
-        )
+        has_api_keys = bool(settings.API_KEY) or (hasattr(settings, "API_KEYS") and bool(settings.API_KEYS))
         if not has_api_keys:
             return None
         raise HTTPException(

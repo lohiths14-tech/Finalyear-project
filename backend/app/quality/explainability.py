@@ -50,12 +50,8 @@ class LayerGradCAM:
             if len(grad_output) > 0 and grad_output[0] is not None:
                 self.gradients = grad_output[0].detach()
 
-        self._hooks.append(
-            self.target_layer.register_forward_hook(forward_hook)
-        )
-        self._hooks.append(
-            self.target_layer.register_full_backward_hook(backward_hook)
-        )
+        self._hooks.append(self.target_layer.register_forward_hook(forward_hook))
+        self._hooks.append(self.target_layer.register_full_backward_hook(backward_hook))
 
     def generate_cam(
         self,
@@ -72,9 +68,7 @@ class LayerGradCAM:
         # Forward pass (requires gradient tracking for backward)
         with torch.enable_grad():
             if not input_tensor.requires_grad:
-                input_tensor = (
-                    input_tensor.clone().detach().requires_grad_(True)
-                )
+                input_tensor = input_tensor.clone().detach().requires_grad_(True)
             output = self.model(input_tensor)
 
             if isinstance(output, tuple):
@@ -160,9 +154,7 @@ class IntegratedGradients:
         if baseline is None:
             baseline = torch.zeros_like(input_tensor)
 
-        alphas = torch.linspace(
-            0.0, 1.0, self.steps, device=input_tensor.device
-        )
+        alphas = torch.linspace(0.0, 1.0, self.steps, device=input_tensor.device)
         delta = input_tensor - baseline
         accumulated_grads = torch.zeros_like(input_tensor)
 
@@ -186,9 +178,7 @@ class IntegratedGradients:
                 if interpolated.grad is not None:
                     accumulated_grads += interpolated.grad / self.steps
 
-        integrated_grad = (
-            (delta * accumulated_grads).squeeze().detach().cpu().numpy()
-        )
+        integrated_grad = (delta * accumulated_grads).squeeze().detach().cpu().numpy()
 
         if integrated_grad.ndim == 3:  # (C, H, W)
             attribution = np.mean(np.abs(integrated_grad), axis=0)
@@ -228,9 +218,7 @@ class AgriExplainer:
         """
         h, w = image_rgb.shape[:2]
         if attribution_map.shape[:2] != (h, w):
-            resized_cam = cv2.resize(
-                attribution_map, (w, h), interpolation=cv2.INTER_LINEAR
-            )
+            resized_cam = cv2.resize(attribution_map, (w, h), interpolation=cv2.INTER_LINEAR)
         else:
             resized_cam = attribution_map
 

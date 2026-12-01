@@ -20,9 +20,7 @@ class CachedFeatureDataset(Dataset):
 
     def __getitem__(self, idx):
         return {
-            "image": self.features[
-                idx
-            ],  # It's actually the precomputed 64-dim feature vector
+            "image": self.features[idx],  # It's actually the precomputed 64-dim feature vector
             "label": self.labels[idx],
             "severity": self.severities[idx],
             "dataset": self.datasets[idx],

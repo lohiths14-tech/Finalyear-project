@@ -31,9 +31,7 @@ class InferenceConfig:
     """Tunable inference configuration."""
 
     device: str = "cuda" if torch.cuda.is_available() else "cpu"
-    compile_mode: str | None = (
-        "default"  # "default" | "reduce-overhead" | "max-autotune" | None
-    )
+    compile_mode: str | None = "default"  # "default" | "reduce-overhead" | "max-autotune" | None
     use_amp: bool = True  # Automatic Mixed Precision
     batch_size: int = 32
     max_batch_size: int = 128
@@ -126,8 +124,7 @@ class GradCAM:
         target = None
         for name, module in self.model.named_modules():
             if isinstance(module, (nn.Conv2d, nn.Conv1d)) and (
-                self.target_layer_name is None
-                or name == self.target_layer_name
+                self.target_layer_name is None or name == self.target_layer_name
             ):
                 target = module
 
@@ -141,9 +138,7 @@ class GradCAM:
 
         if target is not None:
             self.hook_handle = target.register_forward_hook(forward_hook)
-            self.grad_hook_handle = target.register_full_backward_hook(
-                backward_hook
-            )
+            self.grad_hook_handle = target.register_full_backward_hook(backward_hook)
             self._hook_handles = [self.hook_handle, self.grad_hook_handle]
 
     def generate(
@@ -203,9 +198,7 @@ class GradCAM:
             import cv2
 
             h, w = interpolate_to
-            heatmap_resized = cv2.resize(
-                heatmap, (w, h), interpolation=cv2.INTER_LINEAR
-            )
+            heatmap_resized = cv2.resize(heatmap, (w, h), interpolation=cv2.INTER_LINEAR)
         else:
             heatmap_resized = heatmap
 
@@ -291,37 +284,20 @@ class DynamicEnsemble:
         else:
             # Confidence-weighted fallback
             all_logits = [
-                m(s, sp, t)[0]
-                for m, s, sp, t in zip(
-                    self.models, spectral_feats, spatial_feats, temporal_feats
-                )
+                m(s, sp, t)[0] for m, s, sp, t in zip(self.models, spectral_feats, spatial_feats, temporal_feats)
             ]
             all_probs = [F.softmax(logits, dim=1) for logits in all_logits]
-            max_confs = [
-                probs.max(dim=1).values.mean().item() for probs in all_probs
-            ]
+            max_confs = [probs.max(dim=1).values.mean().item() for probs in all_probs]
             total = sum(max_confs) + 1e-8
             weights_list = [c / total for c in max_confs]
-            weights = torch.tensor(weights_list, device=self.device).unsqueeze(
-                0
-            )
+            weights = torch.tensor(weights_list, device=self.device).unsqueeze(0)
 
         logits_stack = torch.stack(
-            [
-                m(s, sp, t)[0]
-                for m, s, sp, t in zip(
-                    self.models, spectral_feats, spatial_feats, temporal_feats
-                )
-            ]
+            [m(s, sp, t)[0] for m, s, sp, t in zip(self.models, spectral_feats, spatial_feats, temporal_feats)]
         )  # (num_models, batch, num_classes)
 
         sev_stack = torch.stack(
-            [
-                m(s, sp, t)[1]
-                for m, s, sp, t in zip(
-                    self.models, spectral_feats, spatial_feats, temporal_feats
-                )
-            ]
+            [m(s, sp, t)[1] for m, s, sp, t in zip(self.models, spectral_feats, spatial_feats, temporal_feats)]
         )  # (num_models, batch, 1)
 
         w = weights.unsqueeze(-1).unsqueeze(-1)  # (1, batch, 1, 1)
@@ -360,9 +336,7 @@ class InferenceOptimizer:
         if not torch.cuda.is_available():
             self.config.use_amp = False
 
-    def register_model(
-        self, name: str, model: nn.Module
-    ) -> InferenceOptimizer:
+    def register_model(self, name: str, model: nn.Module) -> InferenceOptimizer:
         """Register and wrap a model for optimized inference."""
         model.eval()
         compiled = CompiledModel(model, self.config)
@@ -376,9 +350,7 @@ class InferenceOptimizer:
             self.is_compiled = self.is_compiled or compiled._is_compiled
         return self
 
-    def warmup(
-        self, dummy_input_fn: Callable[[], torch.Tensor], num_batches: int = 3
-    ):
+    def warmup(self, dummy_input_fn: Callable[[], torch.Tensor], num_batches: int = 3):
         """Run dummy inference passes to warm up cuDNN / batch-norm layers."""
         for _ in range(num_batches):
             dummy = dummy_input_fn()
@@ -419,16 +391,12 @@ class InferenceOptimizer:
                     results[name] = compiled(inp)
         return results
 
-    def get_gradcam(
-        self, model_name: str, target_layer: str | None = None
-    ) -> GradCAM:
+    def get_gradcam(self, model_name: str, target_layer: str | None = None) -> GradCAM:
         """Get or create a GradCAM instance for a registered model."""
         if model_name not in self.gradcam_instances:
             compiled = self.compiled_models.get(model_name)
             if compiled:
-                self.gradcam_instances[model_name] = GradCAM(
-                    compiled.model, target_layer
-                )
+                self.gradcam_instances[model_name] = GradCAM(compiled.model, target_layer)
         return self.gradcam_instances.get(model_name)
 
 
@@ -470,11 +438,7 @@ def dynamic_batch_inference(
             else:
                 outputs = model(batch_tensor)
         # Split outputs back to individual tensors
-        out_list = (
-            outputs.cpu().split(1, dim=0)
-            if outputs.dim() > 0
-            else [outputs.cpu()]
-        )
+        out_list = outputs.cpu().split(1, dim=0) if outputs.dim() > 0 else [outputs.cpu()]
         for idx, out in zip(batch_indices, out_list):
             results[idx] = out.squeeze(0)
         batch = []
@@ -524,7 +488,7 @@ class InferenceQueue:
     def dequeue_batch(self) -> list[BatchItem]:
         with self._lock:
             batch = self._queue[: self.max_batch_size]
-            self._queue = self._queue[self.max_batch_size:]
+            self._queue = self._queue[self.max_batch_size :]
             return batch
 
     def __len__(self) -> int:

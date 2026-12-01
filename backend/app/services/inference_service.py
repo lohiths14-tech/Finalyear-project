@@ -90,9 +90,7 @@ _IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 class InferenceService:
     def __init__(self, model_paths: dict[str, str] | None = None):
         self.processor = AgriImageProcessor()
-        self.device = torch.device(
-            "cuda" if torch.cuda.is_available() else "cpu"
-        )
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.loaded_models = set()
         self.ood_detector = OODDetector(
             msp_threshold=0.25,
@@ -123,28 +121,16 @@ class InferenceService:
                         self.legacy_classes = data["classes"]
                     if "treatments" in data:
                         self.treatments.update(data["treatments"])
-                    self.trained_on_real_data = data.get(
-                        "trained_on_real_data", False
-                    )
+                    self.trained_on_real_data = data.get("trained_on_real_data", False)
             except Exception as e:
-                logging.getLogger(__name__).warning(
-                    "Failed to load dynamic classes: %s", e
-                )
+                logging.getLogger(__name__).warning("Failed to load dynamic classes: %s", e)
 
         # Initialize auxiliary SST architectures
-        self.spectral_net = NGVCNet(input_dim=128, feature_dim=64).to(
-            self.device
-        )
+        self.spectral_net = NGVCNet(input_dim=128, feature_dim=64).to(self.device)
         self.explainer = AgriExplainer(model=self.spectral_net)
-        self.spatial_net = SpatialGraphNet(in_channels=64, out_channels=64).to(
-            self.device
-        )
-        self.temporal_net = TemporalProgressionNet(input_dim=64).to(
-            self.device
-        )
-        self.meta_learner = AgriVisionEnsemble(
-            feature_dim=64, num_classes=len(self.legacy_classes)
-        ).to(self.device)
+        self.spatial_net = SpatialGraphNet(in_channels=64, out_channels=64).to(self.device)
+        self.temporal_net = TemporalProgressionNet(input_dim=64).to(self.device)
+        self.meta_learner = AgriVisionEnsemble(feature_dim=64, num_classes=len(self.legacy_classes)).to(self.device)
 
         # Real Vision CNN student (PyTorch fallback when ONNX unavailable)
         self.vision_student_pt = None
@@ -158,9 +144,7 @@ class InferenceService:
         else:
             from ..core.logger import logger
 
-            logger.warning(
-                "Models running without discovered .pt weights — checking ONNX sessions."
-            )
+            logger.warning("Models running without discovered .pt weights — checking ONNX sessions.")
 
         # Initialize ONNX Runtime sessions (preferring dynamic INT8 quantized)
         self.ort_sessions: dict[str, Any] = {}
@@ -189,9 +173,7 @@ class InferenceService:
             opts.inter_op_num_threads = 1
             opts.enable_cpu_mem_arena = False
             opts.enable_mem_pattern = False
-            opts.graph_optimization_level = (
-                ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-            )
+            opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
             candidates = {
                 "spectral": ["spectral_net_quant.onnx", "spectral_net.onnx"],
@@ -211,14 +193,10 @@ class InferenceService:
                                 opts,
                                 providers=["CPUExecutionProvider"],
                             )
-                            logging.getLogger(__name__).info(
-                                "Loaded ONNX session for %s (%s)", key, fname
-                            )
+                            logging.getLogger(__name__).info("Loaded ONNX session for %s (%s)", key, fname)
                             break
                         except Exception as e:
-                            logging.getLogger(__name__).warning(
-                                "Failed to initialize ONNX %s: %s", fpath, e
-                            )
+                            logging.getLogger(__name__).warning("Failed to initialize ONNX %s: %s", fpath, e)
 
             if self.ort_sessions:
                 self.use_onnx = True
@@ -227,9 +205,7 @@ class InferenceService:
                     list(self.ort_sessions.keys()),
                 )
         except Exception as e:
-            logging.getLogger(__name__).warning(
-                "ONNX initialization skipped: %s", e
-            )
+            logging.getLogger(__name__).warning("ONNX initialization skipped: %s", e)
 
     def _load_weights(self, model_paths: dict[str, str]):
         """Safely load serialized weights with map_location."""
@@ -242,9 +218,7 @@ class InferenceService:
         for key, model in loaders.items():
             path = model_paths.get(key)
             if path:
-                state = torch.load(
-                    path, map_location=self.device, weights_only=True
-                )
+                state = torch.load(path, map_location=self.device, weights_only=True)
                 model.load_state_dict(state)
                 self.loaded_models.add(key)
 
@@ -254,18 +228,14 @@ class InferenceService:
                 import torchvision.models as tv_models
 
                 m = tv_models.mobilenet_v2(num_classes=len(PADDY_VISION_CLASSES))
-                state = torch.load(
-                    mobilenet_path, map_location=self.device, weights_only=True
-                )
+                state = torch.load(mobilenet_path, map_location=self.device, weights_only=True)
                 m.load_state_dict(state)
                 m.to(self.device)
                 m.eval()
                 self.vision_student_pt = m
                 self.loaded_models.add("mobilenet")
             except Exception as e:
-                logging.getLogger(__name__).warning(
-                    "Could not load PyTorch mobilenet_v2 weights: %s", e
-                )
+                logging.getLogger(__name__).warning("Could not load PyTorch mobilenet_v2 weights: %s", e)
 
     def _set_eval(self):
         self.spectral_net.eval()
@@ -288,9 +258,7 @@ class InferenceService:
             tensors.append(norm.transpose(2, 0, 1))
         return np.stack(tensors, axis=0).astype(np.float32)
 
-    def _predict_vision_batch(
-        self, crops_bgr: list[np.ndarray], batch_size: int = 4
-    ) -> tuple[torch.Tensor, list[str]]:
+    def _predict_vision_batch(self, crops_bgr: list[np.ndarray], batch_size: int = 4) -> tuple[torch.Tensor, list[str]]:
         """
         Runs the real Paddy Doctor MobileNetV2 vision model (ONNX INT8 preferred,
         PyTorch FP32 fallback) in small chunks so peak RAM remains bounded on CPU.
@@ -304,24 +272,16 @@ class InferenceService:
             inp_name = sess.get_inputs()[0].name
             logit_chunks: list[np.ndarray] = []
             for start in range(0, len(crops_bgr), batch_size):
-                batch_np = self._preprocess_vision_batch(
-                    crops_bgr[start: start + batch_size]
-                )
+                batch_np = self._preprocess_vision_batch(crops_bgr[start : start + batch_size])
                 logit_chunks.append(sess.run(None, {inp_name: batch_np})[0])
-            logits_np = (
-                logit_chunks[0]
-                if len(logit_chunks) == 1
-                else np.concatenate(logit_chunks, axis=0)
-            )
+            logits_np = logit_chunks[0] if len(logit_chunks) == 1 else np.concatenate(logit_chunks, axis=0)
             return torch.from_numpy(logits_np).to(self.device), PADDY_VISION_CLASSES
 
         if self.vision_student_pt is not None:
             pt_chunks: list[torch.Tensor] = []
             with torch.no_grad():
                 for start in range(0, len(crops_bgr), batch_size):
-                    batch_np = self._preprocess_vision_batch(
-                        crops_bgr[start: start + batch_size]
-                    )
+                    batch_np = self._preprocess_vision_batch(crops_bgr[start : start + batch_size])
                     x_t = torch.from_numpy(batch_np).to(self.device)
                     pt_chunks.append(self.vision_student_pt(x_t))
             logits = pt_chunks[0] if len(pt_chunks) == 1 else torch.cat(pt_chunks, dim=0)
@@ -330,10 +290,7 @@ class InferenceService:
         raise RuntimeError("No trained vision_student model available")
 
     def _has_vision_model(self) -> bool:
-        return (
-            "vision_student" in self.ort_sessions
-            or self.vision_student_pt is not None
-        )
+        return "vision_student" in self.ort_sessions or self.vision_student_pt is not None
 
     # ------------------------------------------------------------------
     # Grid feature extraction
@@ -368,7 +325,7 @@ class InferenceService:
                 if ph <= 0 or pw <= 0:
                     continue
 
-                patch_mask = mask[y: y + ph, x: x + pw]
+                patch_mask = mask[y : y + ph, x : x + pw]
                 if patch_mask.size == 0:
                     continue
 
@@ -377,8 +334,8 @@ class InferenceService:
                     continue
 
                 veg_pixels = int((patch_mask > 0).sum())
-                raw_crop = raw_img[y: y + ph, x: x + pw]
-                region = processed_img[y: y + ph, x: x + pw]
+                raw_crop = raw_img[y : y + ph, x : x + pw]
+                region = processed_img[y : y + ph, x : x + pw]
                 if region.size == 0:
                     continue
 
@@ -392,9 +349,7 @@ class InferenceService:
 
                 if "spectral" in self.ort_sessions:
                     ngvc_np = ngvc.reshape(1, -1).astype(np.float32)
-                    feat_np = self.ort_sessions["spectral"].run(
-                        None, {"spectral_hist": ngvc_np}
-                    )[0]
+                    feat_np = self.ort_sessions["spectral"].run(None, {"spectral_hist": ngvc_np})[0]
                     feat = torch.from_numpy(feat_np).to(self.device)
                 else:
                     ngvc_tensor = torch.FloatTensor(ngvc).unsqueeze(0).to(self.device)
@@ -443,9 +398,7 @@ class InferenceService:
                 f_ngvc = self.processor.extract_ngvc(f_proc, bins=128)
                 if "spectral" in self.ort_sessions:
                     f_np = f_ngvc.reshape(1, -1).astype(np.float32)
-                    feat_np = self.ort_sessions["spectral"].run(
-                        None, {"spectral_hist": f_np}
-                    )[0]
+                    feat_np = self.ort_sessions["spectral"].run(None, {"spectral_hist": f_np})[0]
                     seq_feats.append(torch.from_numpy(feat_np).to(self.device))
                 else:
                     f_t = torch.FloatTensor(f_ngvc).unsqueeze(0).to(self.device)
@@ -455,9 +408,9 @@ class InferenceService:
             seq_tensor = torch.stack(seq_feats, dim=1)
             temporal_input = seq_tensor.expand(num_nodes, -1, -1)
             if "temporal" in self.ort_sessions:
-                temp_np = self.ort_sessions["temporal"].run(
-                    None, {"temporal_sequence": temporal_input.cpu().numpy()}
-                )[0]
+                temp_np = self.ort_sessions["temporal"].run(None, {"temporal_sequence": temporal_input.cpu().numpy()})[
+                    0
+                ]
                 return torch.from_numpy(temp_np).to(self.device), True
 
             with torch.no_grad():
@@ -474,7 +427,7 @@ class InferenceService:
         vals = np.asarray(values, dtype=np.float64)
         mean_v = vals.mean()
         diff = vals - mean_v
-        denom = float(np.sum(diff ** 2))
+        denom = float(np.sum(diff**2))
         w_sum = float(adj_np.sum())
         if denom < 1e-8 or w_sum < 1e-8:
             return 0.0
@@ -493,11 +446,13 @@ class InferenceService:
     ) -> dict[str, Any]:
         """Full adaptive grid field pathology analysis pipeline."""
         if callable(progress_callback):
-            progress_callback({
-                "stage": "preprocess",
-                "percent": 12,
-                "message": "Segmenting canopy vegetation and filtering soil/non-plant background",
-            })
+            progress_callback(
+                {
+                    "stage": "preprocess",
+                    "percent": 12,
+                    "message": "Segmenting canopy vegetation and filtering soil/non-plant background",
+                }
+            )
         h, w, _ = image.shape
 
         # 1. Preprocess & real vegetation check
@@ -514,11 +469,13 @@ class InferenceService:
             }
 
         if callable(progress_callback):
-            progress_callback({
-                "stage": "spectral",
-                "percent": 30,
-                "message": "Segmenting adaptive grid & extracting patch visual/spectral features",
-            })
+            progress_callback(
+                {
+                    "stage": "spectral",
+                    "percent": 30,
+                    "message": "Segmenting adaptive grid & extracting patch visual/spectral features",
+                }
+            )
 
         (
             regions,
@@ -550,11 +507,13 @@ class InferenceService:
         num_nodes = len(regions)
 
         if callable(progress_callback):
-            progress_callback({
-                "stage": "spatial",
-                "percent": 58,
-                "message": f"Running Spatial Graph analysis across {num_nodes} vegetated patches",
-            })
+            progress_callback(
+                {
+                    "stage": "spatial",
+                    "percent": 58,
+                    "message": f"Running Spatial Graph analysis across {num_nodes} vegetated patches",
+                }
+            )
 
         # 2. Spatial adjacency graph
         positions = np.array([[r["x"], r["y"]] for r in regions], dtype=np.float32)
@@ -579,17 +538,17 @@ class InferenceService:
             spatial_feats = torch.zeros(num_nodes, 64, device=self.device)
 
         # 3. Temporal analysis (only real when temporal_sequence > 1)
-        temporal_feats, temporal_available = self._apply_temporal_analysis(
-            temporal_sequence, spatial_feats, num_nodes
-        )
+        temporal_feats, temporal_available = self._apply_temporal_analysis(temporal_sequence, spatial_feats, num_nodes)
 
         # 4. Real Vision CNN patch classification (or auxiliary ensemble fallback if no vision weights)
         if callable(progress_callback):
-            progress_callback({
-                "stage": "ensemble",
-                "percent": 82,
-                "message": "Executing calibrated Paddy Doctor vision inference across canopy patches",
-            })
+            progress_callback(
+                {
+                    "stage": "ensemble",
+                    "percent": 82,
+                    "message": "Executing calibrated Paddy Doctor vision inference across canopy patches",
+                }
+            )
 
         temperature = self.calibration_temperature
         if self._has_vision_model():
@@ -615,9 +574,7 @@ class InferenceService:
                     )
                     logits = torch.from_numpy(logits_np).to(self.device)
                 else:
-                    logits, _ = self.meta_learner(
-                        node_features_t, spatial_feats, temporal_feats
-                    )
+                    logits, _ = self.meta_learner(node_features_t, spatial_feats, temporal_feats)
                 probs = torch.softmax(logits / temperature, dim=1)
                 predictions = probs.mean(dim=0)
 
@@ -636,15 +593,11 @@ class InferenceService:
         # Uncertainty decomposition
         eps = 1e-7
         k_classes = max(2, len(active_classes))
-        shannon_entropy = -float(
-            torch.sum(predictions * torch.log2(predictions + eps)).item()
-        )
+        shannon_entropy = -float(torch.sum(predictions * torch.log2(predictions + eps)).item())
         max_entropy = math.log2(k_classes)
         norm_aleatoric = float(np.clip(shannon_entropy / max_entropy, 0.0, 1.0))
 
-        energy_score = -temperature * float(
-            torch.logsumexp(logits.mean(dim=0) / temperature, dim=0).item()
-        )
+        energy_score = -temperature * float(torch.logsumexp(logits.mean(dim=0) / temperature, dim=0).item())
         norm_epistemic = float(np.clip((energy_score + 10.0) / 10.0, 0.0, 1.0))
 
         uncertainty_breakdown = {
@@ -666,15 +619,9 @@ class InferenceService:
                 healthy_idx = idx
                 break
 
-        node_pred_indices = [
-            int(torch.argmax(probs[i]).item()) for i in range(num_nodes)
-        ]
-        infected_nodes = sum(
-            1 for idx in node_pred_indices if idx != healthy_idx
-        )
-        infection_rate = (
-            (infected_nodes / num_nodes) * 100.0 if num_nodes > 0 else 0.0
-        )
+        node_pred_indices = [int(torch.argmax(probs[i]).item()) for i in range(num_nodes)]
+        infected_nodes = sum(1 for idx in node_pred_indices if idx != healthy_idx)
+        infection_rate = (infected_nodes / num_nodes) * 100.0 if num_nodes > 0 else 0.0
 
         # If spatial grid detected significant infection while global mean leaned Healthy, promote top disease
         if pred_class == healthy_idx and infection_rate > 25.0:
@@ -723,15 +670,9 @@ class InferenceService:
             )
             spread_risk = "Unknown"
         else:
-            base_treatment = self.treatments.get(
-                disease_label, "Monitor field closely."
-            )
+            base_treatment = self.treatments.get(disease_label, "Monitor field closely.")
             if confidence < 45.0:
-                alt_names = [
-                    a["disease"].split(" (")[0]
-                    for a in alternatives[1:3]
-                    if a["disease"] != disease_label
-                ]
+                alt_names = [a["disease"].split(" (")[0] for a in alternatives[1:3] if a["disease"] != disease_label]
                 alt_text = f", possibly {', '.join(alt_names)}" if alt_names else ""
                 treatment = (
                     f"Calibrated diagnosis: {disease_label.split(' (')[0]} ({confidence:.1f}% confidence{alt_text}). "
@@ -740,11 +681,7 @@ class InferenceService:
                 )
             else:
                 treatment = base_treatment
-            spread_risk = (
-                "High"
-                if (avg_severity > 40 or infection_rate > 35)
-                else "Low"
-            )
+            spread_risk = "High" if (avg_severity > 40 or infection_rate > 35) else "Low"
 
         nodes = [
             {
@@ -778,14 +715,14 @@ class InferenceService:
             if idx != healthy_idx:
                 dname = active_classes[idx]
                 disease_counts[dname] = disease_counts.get(dname, 0) + 1
-        for cid, (dname, cnt) in enumerate(
-            sorted(disease_counts.items(), key=lambda kv: -kv[1]), start=1
-        ):
-            clusters.append({
-                "id": cid,
-                "disease": dname,
-                "coverage_pct": round((cnt / max(1, num_nodes)) * 100.0, 2),
-            })
+        for cid, (dname, cnt) in enumerate(sorted(disease_counts.items(), key=lambda kv: -kv[1]), start=1):
+            clusters.append(
+                {
+                    "id": cid,
+                    "disease": dname,
+                    "coverage_pct": round((cnt / max(1, num_nodes)) * 100.0, 2),
+                }
+            )
 
         total_ngvc = ngvc_accumulator / (len(regions) + 1e-6)
         ngvc_data = [
@@ -817,27 +754,17 @@ class InferenceService:
                 0.0,
                 100.0,
             )
-            dense_valid = cv2.resize(
-                valid_mask.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR
-            )
+            dense_valid = cv2.resize(valid_mask.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
 
             ksize = max(21, int(max(h, w) * 0.06) | 1)
-            heatmap_smooth = np.clip(
-                cv2.GaussianBlur(dense_map, (ksize, ksize), 0), 0.0, 100.0
-            )
-            support_smooth = np.clip(
-                cv2.GaussianBlur(dense_valid, (ksize, ksize), 0), 0.0, 1.0
-            )
+            heatmap_smooth = np.clip(cv2.GaussianBlur(dense_map, (ksize, ksize), 0), 0.0, 100.0)
+            support_smooth = np.clip(cv2.GaussianBlur(dense_valid, (ksize, ksize), 0), 0.0, 1.0)
 
-            color_pos = np.clip(
-                85.0 + (heatmap_smooth / 100.0) * 165.0, 0, 255
-            ).astype(np.uint8)
+            color_pos = np.clip(85.0 + (heatmap_smooth / 100.0) * 165.0, 0, 255).astype(np.uint8)
             colored = cv2.applyColorMap(color_pos, cv2.COLORMAP_TURBO)
             rgba = cv2.cvtColor(colored, cv2.COLOR_BGR2RGBA)
 
-            dilated_mask = cv2.dilate(
-                mask, np.ones((9, 9), np.uint8), iterations=1
-            )
+            dilated_mask = cv2.dilate(mask, np.ones((9, 9), np.uint8), iterations=1)
             canopy_presence = np.maximum(
                 (dilated_mask > 0).astype(np.float32),
                 (support_smooth > 0.2).astype(np.float32) * support_smooth,
@@ -850,17 +777,17 @@ class InferenceService:
             if success:
                 heatmap_base64 = base64.b64encode(buf.tobytes()).decode("utf-8")
         except Exception as _exc:
-            logging.getLogger(__name__).warning(
-                "heatmap_base64 generation error: %s", _exc
-            )
+            logging.getLogger(__name__).warning("heatmap_base64 generation error: %s", _exc)
             heatmap_base64 = None
 
         if callable(progress_callback):
-            progress_callback({
-                "stage": "complete",
-                "percent": 100,
-                "message": "Field intelligence telemetry computed successfully",
-            })
+            progress_callback(
+                {
+                    "stage": "complete",
+                    "percent": 100,
+                    "message": "Field intelligence telemetry computed successfully",
+                }
+            )
 
         return {
             "disease_type": disease_label,
@@ -897,9 +824,7 @@ class InferenceService:
     # ------------------------------------------------------------------
     # Leaf-level analysis (real Vision CNN + foliage OOD gate)
     # ------------------------------------------------------------------
-    def analyze_leaf(
-        self, image: np.ndarray, assess_quality: bool = False
-    ) -> dict[str, Any]:
+    def analyze_leaf(self, image: np.ndarray, assess_quality: bool = False) -> dict[str, Any]:
         """Micro-level leaf diagnostic using calibrated Vision CNN + OOD vegetation guard."""
         processed_img, mask = self.processor.remove_soil_and_shadow(image)
         veg_ratio = float((mask > 0).mean())
@@ -943,9 +868,7 @@ class InferenceService:
             active_classes = self.legacy_classes
             if "spectral" in self.ort_sessions:
                 ngvc_np = ngvc.reshape(1, -1).astype(np.float32)
-                feat_np = self.ort_sessions["spectral"].run(
-                    None, {"spectral_hist": ngvc_np}
-                )[0]
+                feat_np = self.ort_sessions["spectral"].run(None, {"spectral_hist": ngvc_np})[0]
                 feat = torch.from_numpy(feat_np).to(self.device)
             else:
                 ngvc_tensor = torch.FloatTensor(ngvc).unsqueeze(0).to(self.device)
@@ -987,14 +910,10 @@ class InferenceService:
 
         eps = 1e-7
         leaf_probs = probs[0]
-        shannon_entropy = -float(
-            torch.sum(leaf_probs * torch.log2(leaf_probs + eps)).item()
-        )
+        shannon_entropy = -float(torch.sum(leaf_probs * torch.log2(leaf_probs + eps)).item())
         max_entropy = math.log2(max(2, len(active_classes)))
         norm_aleatoric = float(np.clip(shannon_entropy / max_entropy, 0.0, 1.0))
-        energy_score = -temperature * float(
-            torch.logsumexp(logits[0] / temperature, dim=0).item()
-        )
+        energy_score = -temperature * float(torch.logsumexp(logits[0] / temperature, dim=0).item())
         norm_epistemic = float(np.clip((energy_score + 10.0) / 10.0, 0.0, 1.0))
 
         uncertainty_breakdown = {
@@ -1044,11 +963,7 @@ class InferenceService:
             status = "Healthy" if is_healthy else "Disease Detected"
             base_treatment = self.treatments.get(disease_label, "Monitor closely.")
             if confidence < 45.0:
-                alt_names = [
-                    a["disease"].split(" (")[0]
-                    for a in alternatives[1:3]
-                    if a["disease"] != disease_label
-                ]
+                alt_names = [a["disease"].split(" (")[0] for a in alternatives[1:3] if a["disease"] != disease_label]
                 alt_text = f", possibly {', '.join(alt_names)}" if alt_names else ""
                 treatment = (
                     f"Calibrated diagnosis: {disease_label.split(' (')[0]} ({confidence:.1f}% confidence{alt_text}). "
@@ -1083,9 +998,7 @@ class InferenceService:
     def _build_progression(current_severity: float) -> list[dict]:
         """Build 6-point progression chart using logistic growth model."""
         k = 0.3
-        history = [
-            current_severity * math.exp(-k * (4 - t)) for t in range(1, 5)
-        ]
+        history = [current_severity * math.exp(-k * (4 - t)) for t in range(1, 5)]
         forecast = [current_severity * math.exp(k * t) for t in range(1, 3)]
         forecast = [min(v, 100.0) for v in forecast]
         combined = history + forecast
@@ -1110,12 +1023,11 @@ class InferenceService:
             {
                 "subject": subjects[i],
                 "A": round(
-                    float(np.abs(feat_mean[i * chunk: (i + 1) * chunk]).mean()) * 100,
+                    float(np.abs(feat_mean[i * chunk : (i + 1) * chunk]).mean()) * 100,
                     1,
                 ),
                 "B": round(
-                    100
-                    - float(np.abs(feat_mean[i * chunk: (i + 1) * chunk]).mean()) * 80,
+                    100 - float(np.abs(feat_mean[i * chunk : (i + 1) * chunk]).mean()) * 80,
                     1,
                 ),
                 "fullMark": 100,

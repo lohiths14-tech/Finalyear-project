@@ -45,9 +45,7 @@ class Evaluator:
         start_time = time.time()
         num_samples = 0
 
-        for batch in tqdm(
-            dataloader, desc="Evaluating (Test Set)", leave=False
-        ):
+        for batch in tqdm(dataloader, desc="Evaluating (Test Set)", leave=False):
             images = batch["image"].to(self.device)
             num_samples += images.size(0)
 
@@ -61,9 +59,7 @@ class Evaluator:
 
             is_cached = images.dim() == 2
             logits, pred_severity = self.model(images, is_cached=is_cached)
-            loss_dict = self.criterion(
-                logits, pred_severity, target_classes, target_severity
-            )
+            loss_dict = self.criterion(logits, pred_severity, target_classes, target_severity)
 
             self.tracker.update(
                 logits,
@@ -78,15 +74,9 @@ class Evaluator:
         metrics = self.tracker.compute()
 
         # Profiling
-        metrics["fps"] = (
-            num_samples / (end_time - start_time)
-            if end_time > start_time
-            else 0.0
-        )
+        metrics["fps"] = num_samples / (end_time - start_time) if end_time > start_time else 0.0
         if torch.cuda.is_available():
-            metrics["peak_vram_mb"] = torch.cuda.max_memory_allocated() / (
-                1024**2
-            )
+            metrics["peak_vram_mb"] = torch.cuda.max_memory_allocated() / (1024**2)
 
         # OOD Evaluation
         ood_results = self.evaluate_ood()
@@ -100,9 +90,7 @@ class Evaluator:
         return metrics
 
     @torch.no_grad()
-    def evaluate_ood(
-        self, ood_dir: str = "data/ood", confidence_threshold: float = 0.5
-    ) -> dict[str, float]:
+    def evaluate_ood(self, ood_dir: str = "data/ood", confidence_threshold: float = 0.5) -> dict[str, float]:
         if not os.path.exists(ood_dir):
             logger.warning(
                 f"OOD directory '{ood_dir}' not found. Skipping OOD evaluation."  # noqa: E501
@@ -116,26 +104,16 @@ class Evaluator:
             [
                 transforms.Resize((224, 224)),
                 transforms.ToTensor(),
-                transforms.Normalize(
-                    mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)
-                ),
+                transforms.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
             ]
         )
 
         ood_files = []
         for ext in (".png", ".jpg", ".jpeg"):
-            ood_files.extend(
-                [
-                    os.path.join(ood_dir, f)
-                    for f in os.listdir(ood_dir)
-                    if f.lower().endswith(ext)
-                ]
-            )
+            ood_files.extend([os.path.join(ood_dir, f) for f in os.listdir(ood_dir) if f.lower().endswith(ext)])
 
         if not ood_files:
-            logger.warning(
-                f"No images found in {ood_dir}. Skipping OOD evaluation."
-            )
+            logger.warning(f"No images found in {ood_dir}. Skipping OOD evaluation.")
             return {}
 
         detected_as_ood = 0

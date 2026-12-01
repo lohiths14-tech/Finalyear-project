@@ -49,9 +49,7 @@ class Validator:
             is_cached = images.dim() == 2
             logits, pred_severity = self.model(images, is_cached=is_cached)
 
-            loss_dict = self.criterion(
-                logits, pred_severity, target_classes, target_severity
-            )
+            loss_dict = self.criterion(logits, pred_severity, target_classes, target_severity)
 
             self.tracker.update(
                 logits,

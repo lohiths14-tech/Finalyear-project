@@ -30,9 +30,7 @@ if DATABASE_URL.startswith("sqlite"):
     engine_kwargs["connect_args"] = {"check_same_thread": False}
 
 engine = create_async_engine(DATABASE_URL, **engine_kwargs)
-AsyncSessionLocal = async_sessionmaker(
-    engine, expire_on_commit=False, class_=AsyncSession
-)
+AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
 
 class Base(DeclarativeBase):
@@ -53,33 +51,27 @@ def _ensure_additive_columns(sync_conn) -> None:
         sync_conn.execute(text("ALTER TABLE scans ADD COLUMN deleted_at DATETIME"))
     idxs = {i["name"] for i in inspector.get_indexes("scans") if i.get("name")}
     if "ix_scans_plot_id" not in idxs:
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_scans_plot_id ON scans (plot_id)")
-        )
+        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_plot_id ON scans (plot_id)"))
     if "ix_scans_user_id" not in idxs:
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_scans_user_id ON scans (user_id)")
-        )
+        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_user_id ON scans (user_id)"))
     if "ix_scans_deleted_at" not in idxs:
-        sync_conn.execute(
-            text("CREATE INDEX IF NOT EXISTS ix_scans_deleted_at ON scans (deleted_at)")
-        )
-    
-    # Check if compound indexes exist, add if needed
-    compound_idx_names = [
-        "ix_scans_scan_type_timestamp_user",
-        "ix_scans_disease_type_timestamp",
-        "ix_scans_plot_id_timestamp",
-    ]
-    for idx_name in compound_idx_names:
+        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_deleted_at ON scans (deleted_at)"))
+
+    # Check if compound indexes exist, add with actual target columns if needed
+    compound_indexes = {
+        "ix_scans_scan_type_timestamp_user": "(scan_type, timestamp, user_id)",
+        "ix_scans_disease_type_timestamp": "(disease_type, timestamp)",
+        "ix_scans_plot_id_timestamp": "(plot_id, timestamp)",
+        "ix_scans_user_id_timestamp": "(user_id, timestamp)",
+    }
+    for idx_name, cols_sql in compound_indexes.items():
         if idx_name not in idxs:
-            sync_conn.execute(
-                text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON scans (scan_type, timestamp)")
-            )
-    
+            sync_conn.execute(text(f"CREATE INDEX IF NOT EXISTS {idx_name} ON scans {cols_sql}"))
+
     # Create audit_logs table if not exists
     if not inspector.has_table("audit_logs"):
-        sync_conn.execute(text("""
+        sync_conn.execute(
+            text("""
             CREATE TABLE audit_logs (
                 id VARCHAR PRIMARY KEY,
                 timestamp DATETIME,
@@ -96,8 +88,11 @@ def _ensure_additive_columns(sync_conn) -> None:
                 severity VARCHAR,
                 message TEXT
             )
-        """))
-        sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_audit_logs_action_timestamp ON audit_logs (action, timestamp)"))
+        """)
+        )
+        sync_conn.execute(
+            text("CREATE INDEX IF NOT EXISTS ix_audit_logs_action_timestamp ON audit_logs (action, timestamp)")
+        )
 
 
 async def init_db():

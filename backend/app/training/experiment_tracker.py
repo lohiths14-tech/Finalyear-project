@@ -51,9 +51,7 @@ class AgriExperimentTracker:
     def start_run(self, run_name: str, tags: dict[str, str] | None = None):
         """Starts a tracked experiment run."""
         if self.available and self.mlflow:
-            self.active_run = self.mlflow.start_run(
-                run_name=run_name, tags=tags
-            )
+            self.active_run = self.mlflow.start_run(run_name=run_name, tags=tags)
         return self
 
     def log_params(self, params: dict[str, Any]) -> None:
@@ -61,9 +59,7 @@ class AgriExperimentTracker:
         if self.available and self.mlflow:
             self.mlflow.log_params(params)
 
-    def log_metrics(
-        self, metrics: dict[str, float], step: int | None = None
-    ) -> None:
+    def log_metrics(self, metrics: dict[str, float], step: int | None = None) -> None:
         """Logs evaluation metrics (Macro F1, ECE, Brier, MAE)."""
         if self.available and self.mlflow:
             self.mlflow.log_metrics(metrics, step=step)

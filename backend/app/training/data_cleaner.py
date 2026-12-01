@@ -12,9 +12,7 @@ class DataCleaner:
     for the AgriPulse unified dataset pipeline.
     """  # noqa: E501
 
-    def __init__(
-        self, target_classes: list[str], allow_pseudo_severity: bool = False
-    ):
+    def __init__(self, target_classes: list[str], allow_pseudo_severity: bool = False):
         self.target_classes = target_classes
         self.allow_pseudo_severity = allow_pseudo_severity
         self._seen_hashes: set[str] = set()

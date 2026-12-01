@@ -23,10 +23,7 @@ class AgriImageProcessor:
         # while rejecting achromatic grey/black/white non-plant objects (e.g. OOD traps).
         hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
         h_ch, s_ch, v_ch = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
-        foliage_chroma = (
-            (exg > 0.025)
-            | ((h_ch >= 14) & (h_ch <= 98) & (s_ch >= 28) & (v_ch >= 25))
-        )
+        foliage_chroma = (exg > 0.025) | ((h_ch >= 14) & (h_ch <= 98) & (s_ch >= 28) & (v_ch >= 25))
 
         if not np.any(foliage_chroma):
             empty_mask = np.zeros(image.shape[:2], dtype=np.uint8)
@@ -35,9 +32,7 @@ class AgriImageProcessor:
         # Clip ExG to positive vegetation range before Otsu so background noise isn't stretched
         exg_pos = np.clip(exg, 0.0, 1.0)
         exg_u8 = (exg_pos * 255.0).astype(np.uint8)
-        _, otsu_mask = cv2.threshold(
-            exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
-        )
+        _, otsu_mask = cv2.threshold(exg_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
         # Combine Otsu vegetation with chromatic foliage gate
         mask = np.where(foliage_chroma & ((otsu_mask > 0) | (exg > 0.02)), 255, 0).astype(np.uint8)
@@ -119,9 +114,7 @@ class AgriImageProcessor:
         if len(pixels) == 0:
             return np.zeros(bins, dtype=np.float32)
 
-        hist, _ = np.histogram(
-            pixels, bins=bins, range=(0, 255), density=False
-        )
+        hist, _ = np.histogram(pixels, bins=bins, range=(0, 255), density=False)
 
         # Normalize to sum to 1.0 (proper probability distribution)
         total = hist.sum()

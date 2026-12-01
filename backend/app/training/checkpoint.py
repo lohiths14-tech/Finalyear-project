@@ -25,9 +25,7 @@ class CheckpointManager:
         state_dict = {
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
-            "scheduler_state_dict": scheduler.state_dict()
-            if scheduler
-            else None,
+            "scheduler_state_dict": scheduler.state_dict() if scheduler else None,
             "epoch": epoch,
             "best_metric": self.best_metric,
         }
@@ -81,8 +79,6 @@ class CheckpointManager:
                 f"Loaded checkpoint from {path}, resuming from epoch {start_epoch}"  # noqa: E501
             )
         else:
-            logger.warning(
-                f"Checkpoint not found at {path}. Starting from scratch."
-            )
+            logger.warning(f"Checkpoint not found at {path}. Starting from scratch.")
 
         return start_epoch

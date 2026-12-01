@@ -50,9 +50,7 @@ class FieldReliabilityAssessment:
     dominant_confidence: float  # field-average confidence
     uncertainty_hotspots: int  # number of high-uncertainty regions
     anomaly_regions: int  # number of flagged anomaly regions
-    overall_label: (
-        str  # "highly reliable" | "reliable" | "caution" | "unreliable"
-    )
+    overall_label: str  # "highly reliable" | "reliable" | "caution" | "unreliable"
     retake_suggested: bool
 
 
@@ -98,10 +96,7 @@ class SpatialUncertaintyEstimator:
             conf = float(confidence_values[i])
 
             # Neighbors: tiles within 2× tile size
-            neighbor_dists = np.sqrt(
-                (tile_positions[:, 0] - x) ** 2
-                + (tile_positions[:, 1] - y) ** 2
-            )
+            neighbor_dists = np.sqrt((tile_positions[:, 0] - x) ** 2 + (tile_positions[:, 1] - y) ** 2)
             neighbor_mask = neighbor_dists < (w + h) / 2
             neighbor_mask[i] = False  # Exclude self
 
@@ -121,9 +116,7 @@ class SpatialUncertaintyEstimator:
             # neighbors
             if neighbor_mask.sum() >= 1:
                 neighbor_mean = float(np.mean(severity_values[neighbor_mask]))
-                anomaly = abs(sev - neighbor_mean) / max(
-                    neighbor_mean + 1e-6, 50.0
-                )
+                anomaly = abs(sev - neighbor_mean) / max(neighbor_mean + 1e-6, 50.0)
             else:
                 anomaly = 0.0
 
@@ -170,11 +163,8 @@ class SpatialUncertaintyEstimator:
         """
         # Local standard deviation via sliding window
         var_raw = (
-            uniform_filter(
-                (severity_map**2).astype(np.float64), size=kernel_size
-            )
-            - uniform_filter(severity_map.astype(np.float64), size=kernel_size)
-            ** 2
+            uniform_filter((severity_map**2).astype(np.float64), size=kernel_size)
+            - uniform_filter(severity_map.astype(np.float64), size=kernel_size) ** 2
         )
         var_map = np.sqrt(np.clip(var_raw, 0, None)).astype(np.float32)
         return var_map.astype(np.float32)
@@ -242,12 +232,7 @@ class BayesianTileAggregator:
             ys = np.arange(y0, y1)
             xs = np.arange(x0, x1)
             yy, xx = np.meshgrid(ys, xs, indexing="ij")
-            gauss_w = np.exp(
-                -(
-                    (xx - x) ** 2 / (2 * sigma_x**2)
-                    + (yy - y) ** 2 / (2 * sigma_y**2)
-                )
-            )
+            gauss_w = np.exp(-((xx - x) ** 2 / (2 * sigma_x**2) + (yy - y) ** 2 / (2 * sigma_y**2)))
 
             sev_value = pred.get("severity", 0.0)
             weighted_severity[y0:y1, x0:x1] += sev_value * gauss_w * weight
@@ -307,16 +292,12 @@ class AnomalyRegionPrioritizer:
                     priority = "urgent"
             elif r.is_anomalous or r.std_severity > 15:
                 priority = "review"
-            elif (
-                r.mean_severity >= self.SEVERITY_MEDIUM and not r.is_anomalous
-            ):
+            elif r.mean_severity >= self.SEVERITY_MEDIUM and not r.is_anomalous:
                 priority = "monitor"
             else:
                 priority = "normal"
 
-            score = self.priority_weights[priority] * (
-                r.mean_severity / 100.0 + (1.0 - r.std_severity / 100.0)
-            )
+            score = self.priority_weights[priority] * (r.mean_severity / 100.0 + (1.0 - r.std_severity / 100.0))
 
             scored.append(
                 {
@@ -345,9 +326,7 @@ class AnomalyRegionPrioritizer:
         max_regions: int = 10,
     ) -> list[dict]:
         """Extract the top urgent regions for alert generation."""
-        urgent = [
-            r for r in prioritized if r["priority"] in ("critical", "urgent")
-        ]
+        urgent = [r for r in prioritized if r["priority"] in ("critical", "urgent")]
         return urgent[:max_regions]
 
 
@@ -381,17 +360,11 @@ class ConfidenceHeatmapGenerator:
         h, w = severity_map.shape[:2]
 
         # Normalize to [0, 255]
-        normalized = cv2.normalize(
-            severity_map, None, 0, 255, cv2.NORM_MINMAX
-        ).astype(np.uint8)
+        normalized = cv2.normalize(severity_map, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         colored = cv2.applyColorMap(normalized, colormap)
 
         if overlay_image is not None:
-            overlay = (
-                cv2.resize(overlay_image, (w, h))
-                if overlay_image.shape[:2][::-1] != (w, h)
-                else overlay_image
-            )
+            overlay = cv2.resize(overlay_image, (w, h)) if overlay_image.shape[:2][::-1] != (w, h) else overlay_image
             result = cv2.addWeighted(overlay, 1 - alpha, colored, alpha, 0)
         else:
             result = colored
@@ -404,9 +377,7 @@ class ConfidenceHeatmapGenerator:
         colormap: int = cv2.COLORMAP_PLASMA,
     ) -> np.ndarray:
         """Generate uncertainty heatmap (high uncertainty = warm colors)."""
-        normalized = cv2.normalize(
-            uncertainty_map, None, 0, 255, cv2.NORM_MINMAX
-        ).astype(np.uint8)
+        normalized = cv2.normalize(uncertainty_map, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
         return cv2.applyColorMap(normalized, colormap)
 
     @staticmethod
@@ -426,18 +397,10 @@ class ConfidenceHeatmapGenerator:
         h, w = severity_map.shape[:2]
 
         # Normalize each component
-        sev_norm = cv2.normalize(
-            severity_map, None, 0, 255, cv2.NORM_MINMAX
-        ).astype(np.uint8)
-        unc_clean = np.nan_to_num(
-            uncertainty_map, nan=0.0, posinf=0.0, neginf=0.0
-        )
-        unc_norm = cv2.normalize(
-            unc_clean, None, 0, 255, cv2.NORM_MINMAX
-        ).astype(np.uint8)
-        conf_norm = cv2.normalize(
-            confidence_map, None, 0, 255, cv2.NORM_MINMAX
-        ).astype(np.uint8)
+        sev_norm = cv2.normalize(severity_map, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        unc_clean = np.nan_to_num(uncertainty_map, nan=0.0, posinf=0.0, neginf=0.0)
+        unc_norm = cv2.normalize(unc_clean, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
+        conf_norm = cv2.normalize(confidence_map, None, 0, 255, cv2.NORM_MINMAX).astype(np.uint8)
 
         # Colorize severity
         sev_color = cv2.applyColorMap(sev_norm, cv2.COLORMAP_JET)
@@ -446,8 +409,7 @@ class ConfidenceHeatmapGenerator:
         unc_heat = cv2.applyColorMap(unc_norm, cv2.COLORMAP_HOT)
         uncertain_mask = (unc_norm > 150).astype(np.float32)[:, :, np.newaxis]
         combined = (
-            sev_color * (1 - uncertain_mask * uncertainty_weight)
-            + unc_heat * uncertain_mask * uncertainty_weight
+            sev_color * (1 - uncertain_mask * uncertainty_weight) + unc_heat * uncertain_mask * uncertainty_weight
         ).astype(np.uint8)
 
         # Desaturate based on confidence
@@ -455,11 +417,7 @@ class ConfidenceHeatmapGenerator:
         result = (combined * (0.3 + 0.7 * conf_factor)).astype(np.uint8)
 
         if overlay_image is not None:
-            ov = (
-                cv2.resize(overlay_image, (w, h))
-                if overlay_image.shape[:2][::-1] != (w, h)
-                else overlay_image
-            )
+            ov = cv2.resize(overlay_image, (w, h)) if overlay_image.shape[:2][::-1] != (w, h) else overlay_image
             result = cv2.addWeighted(ov, 0.6, result, 0.4, 0)
 
         return result
@@ -488,9 +446,7 @@ class ConfidenceHeatmapGenerator:
         for r in regions:
             color = color_map.get(r.recommendation, (0, 255, 0))
             thickness = 2 if r.recommendation in ("critical", "urgent") else 1
-            cv2.rectangle(
-                overlay, (r.x, r.y), (r.x + r.w, r.y + r.h), color, thickness
-            )
+            cv2.rectangle(overlay, (r.x, r.y), (r.x + r.w, r.y + r.h), color, thickness)
 
             label = f"{r.mean_severity:.0f}±{r.std_severity:.0f}"
             if r.is_anomalous:
@@ -557,9 +513,7 @@ class FieldReliabilityScorer:
         uncertainties = [r.std_severity for r in regions]
         anomalies = [r.is_anomalous for r in regions]
         high_uncertainty = [r for r in regions if r.std_severity > 15]
-        expert_reviews = [
-            r for r in regions if r.recommendation == "expert_review"
-        ]
+        expert_reviews = [r for r in regions if r.recommendation == "expert_review"]
 
         avg_conf = float(np.mean(confidences))
         _std_conf = float(np.std(confidences))  # noqa: F841
@@ -573,12 +527,7 @@ class FieldReliabilityScorer:
         anomaly_component = max(0.0, 1.0 - anomaly_frac * 3.0)
         cov_component = min(1.0, cov_frac / 0.30)
 
-        reliability = (
-            0.30 * conf_component
-            + 0.25 * unc_component
-            + 0.25 * anomaly_component
-            + 0.20 * cov_component
-        )
+        reliability = 0.30 * conf_component + 0.25 * unc_component + 0.25 * anomaly_component + 0.20 * cov_component
 
         if reliability >= 0.75 and avg_conf >= 0.70:
             label = "highly reliable"
@@ -610,11 +559,7 @@ class FieldReliabilityScorer:
         coverage: float,
     ) -> dict:
         """Generate a farmer-friendly field summary."""
-        urgent = [
-            r
-            for r in prioritized_regions
-            if r["priority"] in ("critical", "urgent")
-        ]
+        urgent = [r for r in prioritized_regions if r["priority"] in ("critical", "urgent")]
         review = [r for r in prioritized_regions if r["priority"] == "review"]
 
         if assessment.overall_label == "highly reliable":
