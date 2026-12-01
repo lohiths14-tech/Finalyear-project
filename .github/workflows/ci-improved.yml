@@ -29,7 +29,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-base.txt
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -72,7 +74,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-base.txt
 
       - name: Install backend deps
         working-directory: backend
@@ -81,15 +85,12 @@ jobs:
       - name: Run pytest with coverage
         working-directory: backend
         run: |
-          pytest tests/ -v --tb=short --cov=app --cov-report=xml \
-            --ignore=tests/test_deterministic_inference.py \
-            --ignore=tests/test_e2e_pipeline.py \
-            --ignore=tests/test_inference.py \
-            --ignore=tests/test_pipeline.py \
-            --ignore=tests/test_training.py
+          pytest tests/ -v --tb=short --cov=app --cov-report=xml
         env:
           DATABASE_URL: sqlite+aiosqlite:///./test_agri.db
           AUTH_DISABLED: "true"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
@@ -97,6 +98,12 @@ jobs:
           files: ./backend/coverage.xml
           flags: backend
           fail_ci_if_error: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Run frontend tests
         working-directory: frontend
@@ -116,7 +123,9 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-base.txt
 
       - name: Install deps
         working-directory: backend
@@ -127,15 +136,19 @@ jobs:
         env:
           DATABASE_URL: sqlite+aiosqlite:///./test_agri.db
           AUTH_DISABLED: "true"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          # All simulated clients share one loopback IP on the runner.
+          RATELIMIT_ENABLED: "false"
         run: |
           uvicorn app.main:app --host 0.0.0.0 --port 8000 &
           UVICORN_PID=$!
           trap "kill $UVICORN_PID 2>/dev/null || true" EXIT
-          sleep 5
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 http://localhost:8000/readyz
           locust -f scripts/load_test.py \
             --headless -u 20 -r 5 --run-time 30s \
             --host http://localhost:8000 \
-            --html performance-report.html || true
+            --html performance-report.html
 
       - name: Upload performance report
         uses: actions/upload-artifact@v4

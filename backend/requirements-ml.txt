@@ -1,13 +1,9 @@
-# Heavy ML dependencies — install separately for local/production use
-# NOT included in CI to keep install times under 2 minutes
--r requirements.txt
+# Additional dependencies for offline training and model export
+# Use the configured package index for the training machine's PyTorch build.
+-r requirements-base.txt
 
-torch
-torchvision
-torchaudio
+torchaudio==2.9.1
 onnx
-onnxruntime
-opencv-python-headless
 matplotlib
 networkx
 timm
@@ -15,5 +11,4 @@ ultralytics
 einops
 albumentations
 optuna
-hypothesis
 mlflow

@@ -2,12 +2,11 @@
 ORM model — persists every scan result to SQLite.
 """
 
-from datetime import UTC, datetime
 import uuid
 
 from sqlalchemy import Boolean, Column, DateTime, Float, Index, String, Text
 
-from .database import Base
+from .database import Base, utc_timestamp
 
 
 class ScanResult(Base):
@@ -33,7 +32,7 @@ class ScanResult(Base):
     confidence = Column(Float, nullable=False)
     spread_risk = Column(String, nullable=True)  # field-only
     treatment = Column(String, nullable=False)
-    timestamp = Column(DateTime, default=lambda: datetime.now(UTC), index=True)  # indexed for ORDER BY DESC
+    timestamp = Column(DateTime, default=utc_timestamp, index=True)  # indexed for ORDER BY DESC
     full_results = Column(Text, nullable=False)  # JSON blob
     deleted_at = Column(DateTime, nullable=True, default=None)  # soft deletes for audit trail
 
@@ -47,6 +46,6 @@ class User(Base):
     email = Column(String, unique=True, nullable=True)
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(UTC))
-    updated_at = Column(DateTime, default=lambda: datetime.now(UTC), onupdate=lambda: datetime.now(UTC))
+    created_at = Column(DateTime, default=utc_timestamp)
+    updated_at = Column(DateTime, default=utc_timestamp, onupdate=utc_timestamp)
     last_login = Column(DateTime, nullable=True)

@@ -7,12 +7,11 @@ This module provides:
 - Helper functions for recording events
 """
 
-from datetime import UTC, datetime
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.audit_models import AuditLog
+from ..db.database import utc_timestamp
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Audit Event Recording
@@ -232,7 +231,7 @@ async def get_audit_logs_by_action(
     """Get audit logs for a specific action type."""
     from datetime import timedelta
 
-    cutoff = datetime.now(UTC) - timedelta(days=days)
+    cutoff = utc_timestamp() - timedelta(days=days)
 
     stmt = (
         select(AuditLog)

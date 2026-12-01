@@ -1,0 +1,56 @@
+# ── Web framework ──────────────────────────────────────────────────────────────
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-multipart
+python-dotenv
+sse-starlette>=2.0.0,<3.0.0
+
+# ── Async / HTTP ───────────────────────────────────────────────────────────────
+aiohttp
+httpx
+
+# ── Database ───────────────────────────────────────────────────────────────────
+sqlalchemy
+aiosqlite
+asyncpg
+alembic
+greenlet
+
+# ── Auth ───────────────────────────────────────────────────────────────────────
+python-jose[cryptography]
+passlib[bcrypt]
+
+# ── Observability ──────────────────────────────────────────────────────────────
+prometheus-client
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-instrumentation-fastapi
+python-json-logger
+
+# ── Queue / Cache ──────────────────────────────────────────────────────────────
+celery
+redis
+
+# ── Rate limiting ──────────────────────────────────────────────────────────────
+slowapi
+
+# ── Inference runtime / data utils ────────────────────────────────────────────────
+torch==2.9.1
+torchvision==0.24.1
+opencv-python-headless
+onnxruntime
+numpy
+scipy
+scikit-learn
+pandas
+pyyaml
+
+# ── Dev / Testing ──────────────────────────────────────────────────────────────
+pytest
+pytest-asyncio
+pytest-cov
+hypothesis
+ruff
+locust
